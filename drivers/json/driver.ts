@@ -63,7 +63,8 @@ class JsonDriver extends Homey.Driver {
         name: url.hostname,
         total: found.length,
         fields: found.slice(0, MAX_LISTED).map((f) => ({
-          path: f.path, title: f.title, units: f.units, type: f.type, value: preview(f.value, 40),
+          path: f.path, title: f.title, units: f.units, type: f.type,
+          value: preview(f.type === 'date' ? coerce(f.value, 'date', this.timeZone()) : f.value, 40),
         })),
       };
     });
@@ -110,6 +111,15 @@ class JsonDriver extends Homey.Driver {
       return fn();
     } catch (err) {
       throw new Error(this.errorText(err as Error));
+    }
+  }
+
+  /** Homey's timezone, for dates. */
+  private timeZone(): string | undefined {
+    try {
+      return this.homey.clock.getTimezone();
+    } catch {
+      return undefined;
     }
   }
 

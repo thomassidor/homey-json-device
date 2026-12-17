@@ -4,7 +4,8 @@
  * path becomes one capability on the device.
  */
 
-export type FieldType = 'number' | 'text' | 'boolean';
+/** A `date` is a Unix timestamp in the JSON, shown as text ("2026-12-17 18:58"). */
+export type FieldType = 'number' | 'text' | 'boolean' | 'date';
 export type Scalar = string | number | boolean | null;
 
 /** A line of the device's "Fields" setting: a path, with an optional title and unit. */
@@ -37,6 +38,7 @@ export const CAPABILITY_PREFIX: Record<FieldType, string> = {
   number: 'json_number',
   text: 'json_text',
   boolean: 'json_boolean',
+  date: 'json_text',
 };
 
 const MAX_DEPTH = 12;
@@ -180,10 +182,62 @@ export function typeOf(v: Scalar): FieldType | null {
   return 'text';
 }
 
-/** The value for a capability of `type`, or null when the JSON value doesn't fit it. */
-export function coerce(v: Scalar | undefined, type: FieldType): Scalar {
+/** Words in a key name that say its number is a moment in time: "booted", "last_success", "created_at". */
+const DATE_WORDS = new Set([
+  'time', 'timestamp', 'ts', 'unix', 'epoch', 'date', 'at', 'since', 'boot', 'booted', 'last', 'updated',
+  'created', 'modified', 'changed', 'seen', 'started', 'expires', 'expiry', 'until',
+]);
+
+/**
+ * Seconds since 1970 for a Unix timestamp in seconds or milliseconds, 2001 to 2286;
+ * null for anything else. Numbers outside that range are rarely timestamps.
+ */
+export function epochSeconds(v: Scalar | undefined): number | null {
+  const n = typeof v === 'number' ? v : typeof v === 'string' && /^\s*\d+(\.\d+)?\s*$/.test(v) ? Number(v) : NaN;
+  if (n >= 1e9 && n < 1e10) return n;
+  if (n >= 1e12 && n < 1e13) return n / 1000;
+  return null;
+}
+
+/** The type of a leaf at a key named `key`: a number that is a timestamp under a time-like name is a date. */
+export function fieldType(v: Scalar, key: string): FieldType | null {
+  const type = typeOf(v);
+  if (type === 'number' && epochSeconds(v) !== null && words(key).some((w) => DATE_WORDS.has(w))) return 'date';
+  return type;
+}
+
+/** A timestamp as "2026-12-17 18:58" in `timeZone`; in UTC when that zone is unknown. */
+export function formatDate(seconds: number, timeZone = 'UTC'): string {
+  const date = new Date(Math.round(seconds) * 1000);
+  let parts: Intl.DateTimeFormatPart[];
+  try {
+    parts = new Intl.DateTimeFormat('en-US', {
+      timeZone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+    }).formatToParts(date);
+  } catch {
+    return timeZone === 'UTC' ? date.toISOString().slice(0, 16).replace('T', ' ') : formatDate(seconds);
+  }
+  const get = (t: string) => parts.find((p) => p.type === t)?.value ?? '';
+  return `${get('year')}-${get('month')}-${get('day')} ${get('hour')}:${get('minute')}`;
+}
+
+/** The last key of a path, to tell its type by: "updates.last_success" → last_success. */
+function lastKey(path: string): string {
+  const keys = splitPath(path);
+  return keys[keys.length - 1];
+}
+
+/**
+ * The value for a capability of `type`, or null when the JSON value doesn't fit it.
+ * Dates are shown in `timeZone`.
+ */
+export function coerce(v: Scalar | undefined, type: FieldType, timeZone?: string): Scalar {
   if (v === undefined || v === null) return null;
   switch (type) {
+    case 'date': {
+      const s = epochSeconds(v);
+      return s === null ? (typeof v === 'string' ? v : String(v)) : formatDate(s, timeZone);
+    }
     case 'number': {
       if (typeof v === 'number') return Number.isFinite(v) ? v : null;
       if (typeof v === 'boolean') return v ? 1 : 0;
@@ -263,6 +317,8 @@ export function unitFromName(key: string): { units: string; rest: string[] } {
       return { units, rest: w.slice(0, w.length - suffix.length) };
     }
   }
+  // Uptime with no unit in its name is nearly always seconds (Linux, sysinfo, most status APIs).
+  if (w[w.length - 1] === 'uptime') return { units: 's', rest: w };
   return { units: '', rest: w };
 }
 
@@ -300,7 +356,7 @@ export function describe(pathOrKeys: string | string[]): { title: string; units:
 /** Every leaf of `doc` as offered in pairing, by its `pick` path. `index` is its plain path. */
 export function describeAll(doc: unknown): FoundField[] {
   return leaves(doc).map(({ path, pick, pickKeys, value }) => ({
-    path: pick, index: path, value, type: typeOf(value), ...describe(pickKeys),
+    path: pick, index: path, value, type: fieldType(value, pickKeys[pickKeys.length - 1]), ...describe(pickKeys),
   }));
 }
 
@@ -423,7 +479,7 @@ export function deviceFields(
   const used = new Set(Object.values(subs));
   const out: DeviceField[] = [];
   for (const spec of specs) {
-    const type = types[spec.path] ?? typeOf(lookup(values, spec.path) ?? null);
+    const type = types[spec.path] ?? fieldType(lookup(values, spec.path) ?? null, lastKey(spec.path));
     if (!type) continue;
     let sub = subs[spec.path];
     if (!sub) {
@@ -452,7 +508,7 @@ export function learnTypes(
   const next = { ...types };
   for (const { path } of specs) {
     if (next[path]) continue;
-    const t = typeOf(lookup(values, path) ?? null);
+    const t = fieldType(lookup(values, path) ?? null, lastKey(path));
     if (t) {
       next[path] = t;
       changed = true;

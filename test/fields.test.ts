@@ -2,7 +2,7 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe as group, expect, it } from 'vitest';
 import {
-  assignSubs, coerce, describe, describeAll, deviceFields, flatten, formatFields, idKey, InputError, learnTypes,
+  assignSubs, coerce, describe, describeAll, deviceFields, epochSeconds, fieldType, flatten, formatDate, formatFields, idKey, InputError, learnTypes,
   legacySubs, lookup, newSub, parseFields, parseHeaders, resolvePath, slug, splitPath, checkUrl,
 } from '../lib/fields';
 import { errorText, FetchError, fetchJson, MAX_BYTES } from '../lib/fetch-json';
@@ -52,6 +52,8 @@ group('describe', () => {
     expect(describe('network.rx_total_bytes')).toEqual({ title: 'Network RX total', units: 'B' });
     expect(describe('tcp_connections')).toEqual({ title: 'TCP connections', units: '' });
     expect(describe('cpuTempCelsius')).toEqual({ title: 'CPU temp', units: '°C' });
+    expect(describe('uptime')).toEqual({ title: 'Uptime', units: 's' });
+    expect(describe('system.uptime_ms')).toEqual({ title: 'System uptime', units: 'ms' });
   });
 
   it('drops the collection name for keyed children', () => {
@@ -124,6 +126,30 @@ group('helpers', () => {
     expect(coerce('maybe', 'boolean')).toBeNull();
     expect(coerce(42, 'text')).toBe('42');
     expect(coerce(undefined, 'text')).toBeNull();
+  });
+
+  it('tells Unix timestamps under time-like names apart from plain numbers', () => {
+    expect(fieldType(1796929603, 'booted')).toBe('date');
+    expect(fieldType(1797475519, 'last_success')).toBe('date');
+    expect(fieldType(1797530310, 'unix')).toBe('date');
+    expect(fieldType(1797530310123, 'createdAt')).toBe('date');
+    expect(fieldType(600707, 'uptime')).toBe('number'); // a duration, not a moment
+    expect(fieldType(42, 'last_count')).toBe('number'); // not in a timestamp's range
+    expect(fieldType(538652381, 'rx_total_bytes')).toBe('number');
+    expect(fieldType(1797530310, 'rx_total_bytes')).toBe('number'); // a big number under a name that isn't a time
+    expect(fieldType('2026-12-17T17:58:30Z', 'time')).toBe('text');
+    expect(epochSeconds('1797530310')).toBe(1797530310);
+    expect(epochSeconds(1797530310123)).toBe(1797530310.123);
+    expect(epochSeconds(123)).toBeNull();
+  });
+
+  it('shows dates in Homey\'s timezone', () => {
+    expect(formatDate(1797530310)).toBe('2026-12-17 17:58');
+    expect(formatDate(1797530310, 'Europe/Copenhagen')).toBe('2026-12-17 18:58');
+    expect(formatDate(1797530310, 'Not/AZone')).toBe('2026-12-17 17:58');
+    expect(coerce(1797530310, 'date', 'Europe/Copenhagen')).toBe('2026-12-17 18:58');
+    expect(coerce('soon', 'date')).toBe('soon');
+    expect(coerce(null, 'date')).toBeNull();
   });
 
   it('makes capability-safe slugs', () => {

@@ -24,7 +24,8 @@ This document becomes a device that shows *CPU usage 3.4 %*, *Memory total 3814 
 - Every scalar leaf has a dotted path: `cpu.usage_percent`, `apps.tallykeeper.state`. Array items use their index: `items.0.name`.
 - When every item of a list has a unique `name`, `id`, `key` or similar, pairing offers its values by that instead: `containers[name=web].cpu_percent`. That keeps showing the container named web when the list changes order. Use the index path instead (`containers.0.cpu_percent`) when you want whatever item is first.
 - Numbers become `json_number.<path>` with Insights. Text becomes `json_text.<path>`. Booleans become `json_boolean.<path>`.
-- The name and unit come from the key: `_percent` gives %, `_mb` gives MB, `_bytes_per_s` gives B/s, `_celsius` gives °C, and so on.
+- A Unix timestamp (seconds or milliseconds) under a time-like key (`booted`, `last_success`, `created_at`, `unix`…) becomes a date, `json_text.<path>`, shown in Homey's timezone. The "value changed" Flow token `number` carries its Unix time. Devices that already show it as a number keep showing a number.
+- The name and unit come from the key: `_percent` gives %, `_mb` gives MB, `_bytes_per_s` gives B/s, `_celsius` gives °C, `uptime` gives s, and so on.
 - A value's type is learned the first time it has a value, and a `null` later keeps the type.
 
 ## Settings

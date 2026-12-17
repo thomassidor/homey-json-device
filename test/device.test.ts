@@ -43,6 +43,7 @@ function makeDevice(fields: string) {
   d.homey = {
     setTimeout: () => ({}),
     clearTimeout: () => {},
+    clock: { getTimezone: () => 'Europe/Copenhagen' },
     __: (k: string, t?: Record<string, string>) => `${k}${t?.detail ? ` (${t.detail})` : ''}`,
     flow: {
       getDeviceTriggerCard: (id: string) => ({
@@ -93,6 +94,34 @@ describe('JsonDevice', () => {
     expect(d.caps).toEqual(['json_number.a', 'json_text.b']);
     expect(d.capValues['json_number.a']).toBeNull();
     expect(triggers.field_changed.at(-1)).toEqual({ tokens: { field: 'A', value: '', number: null }, state: { path: 'a' } });
+  });
+
+  it('shows Unix timestamps as dates in Homey\'s timezone, with the Unix time as the number token', async () => {
+    body = { system: { booted: 1796929603 }, updates: { last_success: 1797475519 }, uptime: 600707 };
+    const { d, triggers } = makeDevice('system.booted\nupdates.last_success\nuptime');
+    await d.onInit();
+    await d.refresh();
+    expect(d.caps).toEqual(['json_text.system_booted', 'json_text.updates_last_success', 'json_number.uptime']);
+    expect(d.store.types).toEqual({ 'system.booted': 'date', 'updates.last_success': 'date', uptime: 'number' });
+    expect(d.capValues['json_text.system_booted']).toBe('2026-12-10 20:06');
+    expect(d.capOptions['json_text.system_booted']).toEqual({ title: 'System booted' });
+    expect(d.capOptions['json_number.uptime']).toEqual({ title: 'Uptime', units: 's' });
+    body = { system: { booted: 1796929603 }, updates: { last_success: 1797562000 }, uptime: 600707 };
+    await d.refresh();
+    expect(triggers.field_changed).toEqual([{
+      tokens: { field: 'Updates last success', value: '2026-12-18 03:46', number: 1797562000 },
+      state: { path: 'updates.last_success' },
+    }]);
+  });
+
+  it('keeps a value stored as a number a number, even if it looks like a timestamp', async () => {
+    body = { system: { booted: 1796929603 } };
+    const { d } = makeDevice('system.booted');
+    d.store = { types: { 'system.booted': 'number' }, subs: { 'system.booted': 'system_booted' } };
+    await d.onInit();
+    await d.refresh();
+    expect(d.caps).toEqual(['json_number.system_booted']);
+    expect(d.capValues['json_number.system_booted']).toBe(1796929603);
   });
 
   it('warns and triggers once while the URL fails, and clears the warning on recovery', async () => {

@@ -1,7 +1,7 @@
 import Homey from 'homey';
 import { errorText, fetchJson } from '../../lib/fetch-json';
 import {
-  assignSubs, CAPABILITY_PREFIX, coerce, DeviceField, deviceFields, FieldType, flatten, learnTypes, legacySubs,
+  assignSubs, CAPABILITY_PREFIX, coerce, DeviceField, deviceFields, epochSeconds, FieldType, flatten, learnTypes, legacySubs,
   lookup, parseFields, parseHeaders, checkUrl, preview, Scalar,
 } from '../../lib/fields';
 
@@ -118,13 +118,15 @@ export class JsonDevice extends Homey.Device {
     this.fields = deviceFields(specs, this.types(), this.values, this.subs());
     await this.syncCapabilities();
 
-    const changed: Array<{ field: DeviceField; value: Scalar }> = [];
+    const changed: Array<{ field: DeviceField; value: Scalar; raw: Scalar | undefined }> = [];
+    const timeZone = this.timeZone();
     for (const f of this.fields) {
-      const value = coerce(lookup(this.values, f.path), f.type);
+      const raw = lookup(this.values, f.path);
+      const value = coerce(raw, f.type, timeZone);
       if (this.getCapabilityValue(f.capability) !== value) {
         await this.setCapabilityValue(f.capability, value).catch((e) => this.error(f.capability, e.message));
       }
-      if (this.last.has(f.path) && this.last.get(f.path) !== value) changed.push({ field: f, value });
+      if (this.last.has(f.path) && this.last.get(f.path) !== value) changed.push({ field: f, value, raw });
       this.last.set(f.path, value);
     }
 
@@ -134,9 +136,11 @@ export class JsonDevice extends Homey.Device {
     }
 
     const trigger = this.homey.flow.getDeviceTriggerCard('field_changed');
-    for (const { field, value } of changed) {
-      // No number for text that isn't one, rather than a 0 that looks real.
-      const number = typeof value === 'number' ? value : (coerce(value, 'number') as number | null);
+    for (const { field, value, raw } of changed) {
+      // No number for text that isn't one, rather than a 0 that looks real. A date's number is its Unix time.
+      const number = field.type === 'date'
+        ? epochSeconds(raw)
+        : typeof value === 'number' ? value : (coerce(value, 'number') as number | null);
       const tokens = { field: field.title, value: value === null ? '' : String(value), number };
       const state = { path: field.path };
       trigger.trigger(this, tokens, state)
@@ -153,6 +157,15 @@ export class JsonDevice extends Homey.Device {
     if (this.failing) return;
     this.failing = true;
     await this.homey.flow.getDeviceTriggerCard('fetch_failed').trigger(this, { error: message }).catch(this.error);
+  }
+
+  /** Homey's timezone, for dates. */
+  timeZone(): string | undefined {
+    try {
+      return this.homey.clock.getTimezone();
+    } catch {
+      return undefined;
+    }
   }
 
   errorText(err: Error): string {
