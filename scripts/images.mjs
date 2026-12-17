@@ -3,7 +3,7 @@
 //   assets/images/{small,large,xlarge}.png        the app: a JSON card feeding a table display, on a desk
 //   drivers/json/assets/images/{...}.png          the device: the same display, on white
 //
-// The display is the driver icon's object (seen from the right, three values as bars) rendered
+// The display is the driver icon's object (seen from the right, JSON's braces on its screen) rendered
 // with depth: Homey's guideline 1.4 rejects a flat shape or icon on a plain background, and 1.4.3
 // asks a driver image for a recognizable picture of the device on white. No text, numerals,
 // logos or Homey hardware anywhere: the screen shows values as shapes.
@@ -107,14 +107,17 @@ const SH = 513;
 
 function screen() {
   const tile = (x, y, w, h) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="26" fill="#1A2244"/>`;
-  // Ring gauge, ~70 %
-  const cx = 190; const cy = 171; const r = 88;
-  const ang = Math.PI * 2 * 0.7;
-  const ex = cx + r * Math.sin(ang); const ey = cy - r * Math.cos(ang);
-  const gauge = `
-    <circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#2B3563" stroke-width="30"/>
-    <path d="M${cx} ${cy - r}A${r} ${r} 0 1 1 ${ex.toFixed(1)} ${ey.toFixed(1)}" fill="none" stroke="url(#g-gauge)" stroke-width="30" stroke-linecap="round"/>
-    <circle cx="${cx}" cy="${cy}" r="40" fill="#232D58"/>`;
+  // The JSON the values come from: braces around key/value rows, as in the driver icon
+  const brace = (x, flip) => {
+    const k = flip ? -1 : 1;
+    const X = (v) => x + k * v;
+    return `<path d="M${X(30)} 70C${X(6)} 70 ${X(6)} 84 ${X(6)} 100L${X(6)} 150C${X(6)} 162 ${X(0)} 171 ${X(-16)} 171C${X(0)} 171 ${X(6)} 180 ${X(6)} 192L${X(6)} 242C${X(6)} 258 ${X(6)} 272 ${X(30)} 272" fill="none" stroke="#748FFC" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>`;
+  };
+  const rows = [['#5E6C9E', 60, '#748FFC', 50], ['#5E6C9E', 76, '#3DDC97', 70], ['#5E6C9E', 52, '#FFB547', 40], ['#5E6C9E', 68, '#748FFC', 58]];
+  const json = brace(84, false) + brace(296, true) + rows.map(([kc, kw, vc, vw], i) => {
+    const y = 104 + i * 40;
+    return `<rect x="122" y="${y}" width="${kw}" height="16" rx="8" fill="${kc}"/><rect x="${132 + kw}" y="${y}" width="${vw}" height="16" rx="8" fill="${vc}"/>`;
+  }).join('');
   // Bars
   const heights = [105, 155, 125, 190, 145, 220];
   const bars = heights.map((h, i) => `<rect x="${410 + i * 72}" y="${280 - h}" width="44" height="${h}" rx="12" fill="url(#g-bar)"/>`).join('');
@@ -129,8 +132,7 @@ function screen() {
   <g id="screen">
     <rect width="${SW}" height="${SH}" fill="url(#g-screen)"/>
     ${tile(40, 36, 300, 270)}${tile(370, 36, 490, 270)}${tile(40, 332, 820, 145)}
-    ${gauge}${bars}${spark}
-    <circle cx="304" cy="72" r="11" fill="#3DDC97"/>
+    ${json}${bars}${spark}
     <rect width="${SW}" height="${SH}" fill="url(#g-glare)"/>
   </g>`;
 }
@@ -138,7 +140,6 @@ function screen() {
 const DEFS = `
   <linearGradient id="g-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#121A38"/><stop offset="1" stop-color="#0B1028"/></linearGradient>
   <linearGradient id="g-glare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="g-gauge" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#5C7CFA"/><stop offset="1" stop-color="#3BC9DB"/></linearGradient>
   <linearGradient id="g-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#748FFC"/><stop offset="1" stop-color="${BRAND}"/></linearGradient>
   <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB547" stop-opacity=".35"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></linearGradient>
   <linearGradient id="g-front" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6E9EF"/></linearGradient>

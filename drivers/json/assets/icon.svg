@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" fill="none" stroke="#000" stroke-width="48" stroke-linecap="round" stroke-linejoin="round">
-  <!-- JSON URL device: a table display seen from the right, three values shown as bars. Line art, drawn to read at 24 px. -->
+  <!-- JSON URL device: a table display seen from the right, showing JSON's curly braces. Line art, drawn to read at 24 px. -->
   <path d="M100 250L700 170L700 690L100 610Z"/>
   <path d="M700 170L790 200L790 660L700 690"/>
-  <path d="M250 520L250 410M400 540L400 310M550 560L550 380"/>
   <path d="M420 668L420 800M250 820L620 790"/>
+  <path d="M316 305C240 305 240 337 240 356L240 403C240 428 215 438 177 438C215 438 240 447 240 472L240 519C240 538 240 570 316 570M489 272C565 272 565 311 565 335L565 393C565 424 590 436 628 436C590 436 565 448 565 479L565 537C565 561 565 600 489 600" stroke-width="54"/>
 </svg>
