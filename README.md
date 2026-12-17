@@ -59,7 +59,7 @@ Athom reviews the App Store assets against its [guidelines](https://apps.develop
 
 | Asset | Rule |
 |---|---|
-| `assets/icon.svg`, `drivers/json/assets/icon.svg` | Line art on a transparent, full 960 canvas: no fills, gradients or background. Homey draws an icon as a white mask on `brandColor`, as small as 24 px. The driver icon is a display seen from the right with JSON's braces on its screen: the device, not the app icon. |
+| `assets/icon.svg`, `drivers/json/assets/icon.svg` | Line art on a transparent, full 960 canvas: no fills, gradients or background. Homey draws an icon as a white mask on `brandColor`, as small as 24 px. The driver icon is a gauge between JSON's braces (values read from JSON), not the app icon, and the device picture shows the same gauge on its screen. |
 | `assets/images/*` | Colour to every edge, not a flat icon on a plain background, no text, no Homey logo or hardware. |
 | `drivers/json/assets/images/*` | A recognisable picture of the device on white, not the app image. |
 | `README.txt`, `README.da.txt` | Plain text, one or two paragraphs, no URLs, no Markdown, no list of features or Flow cards. A translated description needs a translated readme. |

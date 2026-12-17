@@ -1,7 +1,7 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" fill="none" stroke="#000" stroke-width="48" stroke-linecap="round" stroke-linejoin="round">
-  <!-- JSON URL device: a table display seen from the right, showing JSON's curly braces. Line art, drawn to read at 24 px. -->
-  <path d="M100 250L700 170L700 690L100 610Z"/>
-  <path d="M700 170L790 200L790 660L700 690"/>
-  <path d="M420 668L420 800M250 820L620 790"/>
-  <path d="M316 305C240 305 240 337 240 356L240 403C240 428 215 438 177 438C215 438 240 447 240 472L240 519C240 538 240 570 316 570M489 272C565 272 565 311 565 335L565 393C565 424 590 436 628 436C590 436 565 448 565 479L565 537C565 561 565 600 489 600" stroke-width="54"/>
+  <!-- JSON URL device: a gauge between JSON's curly braces: values read from JSON. Line art, drawn to read at 24 px. -->
+  <path d="M176 150C100 150 100 229 100 277L100 393C100 456 75 480 37 480C75 480 100 504 100 567L100 683C100 731 100 810 176 810M784 150C860 150 860 229 860 277L860 393C860 456 885 480 923 480C885 480 860 504 860 567L860 683C860 731 860 810 784 810" stroke-width="54"/>
+  <path d="M254 672A240 240 0 1 1 706 672"/>
+  <path d="M480 590L596 462"/>
+  <path d="M480 590L480 590" stroke-width="96"/>
 </svg>

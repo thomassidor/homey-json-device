@@ -3,7 +3,7 @@
 //   assets/images/{small,large,xlarge}.png        the app: a JSON card feeding a table display, on a desk
 //   drivers/json/assets/images/{...}.png          the device: the same display, on white
 //
-// The display is the driver icon's object (seen from the right, JSON's braces on its screen) rendered
+// The display is the driver icon's object (seen from the right, the gauge between JSON's braces, here on its screen) rendered
 // with depth: Homey's guideline 1.4 rejects a flat shape or icon on a plain background, and 1.4.3
 // asks a driver image for a recognizable picture of the device on white. No text, numerals,
 // logos or Homey hardware anywhere: the screen shows values as shapes.
@@ -118,9 +118,24 @@ function screen() {
     const y = 104 + i * 40;
     return `<rect x="122" y="${y}" width="${kw}" height="16" rx="8" fill="${kc}"/><rect x="${132 + kw}" y="${y}" width="${vw}" height="16" rx="8" fill="${vc}"/>`;
   }).join('');
-  // Bars
-  const heights = [105, 155, 125, 190, 145, 220];
-  const bars = heights.map((h, i) => `<rect x="${410 + i * 72}" y="${280 - h}" width="44" height="${h}" rx="12" fill="url(#g-bar)"/>`).join('');
+  // The gauge from the driver icon: a dial over the top, its value arc and needle at ~75 %
+  const gx = 615; const gy = 232; const gr = 150;
+  const at = (deg, rr = gr) => [gx + rr * Math.cos((deg * Math.PI) / 180), gy - rr * Math.sin((deg * Math.PI) / 180)];
+  const arc = (from, to, rr = gr) => {
+    const [x0, y0] = at(from, rr); const [x1, y1] = at(to, rr);
+    return `M${x0.toFixed(1)} ${y0.toFixed(1)}A${rr} ${rr} 0 ${from - to > 180 ? 1 : 0} 1 ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+  };
+  const needle = at(48, gr * 0.72);
+  const ticks = [200, 145, 90, 35, -20].map((d) => {
+    const [a, b] = at(d, gr - 40); const [c, e] = at(d, gr - 58);
+    return `M${a.toFixed(1)} ${b.toFixed(1)}L${c.toFixed(1)} ${e.toFixed(1)}`;
+  }).join('');
+  const bars = `
+    <path d="${arc(200, -20)}" fill="none" stroke="#2B3563" stroke-width="28" stroke-linecap="round"/>
+    <path d="${arc(200, 48)}" fill="none" stroke="url(#g-dial)" stroke-width="28" stroke-linecap="round"/>
+    <path d="${ticks}" stroke="#4A5690" stroke-width="8" stroke-linecap="round"/>
+    <path d="M${gx} ${gy}L${needle[0].toFixed(1)} ${needle[1].toFixed(1)}" stroke="#ffffff" stroke-width="14" stroke-linecap="round"/>
+    <circle cx="${gx}" cy="${gy}" r="20" fill="#ffffff"/>`;
   // Sparkline with area
   const line = [[70, 448], [160, 420], [250, 434], [340, 394], [430, 406], [520, 370], [610, 382], [700, 344], [830, 358]];
   const d = line.map((p, i) => `${i ? 'L' : 'M'}${p[0]} ${p[1]}`).join('');
@@ -140,7 +155,7 @@ function screen() {
 const DEFS = `
   <linearGradient id="g-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#121A38"/><stop offset="1" stop-color="#0B1028"/></linearGradient>
   <linearGradient id="g-glare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
-  <linearGradient id="g-bar" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#748FFC"/><stop offset="1" stop-color="${BRAND}"/></linearGradient>
+  <linearGradient id="g-dial" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3BC9DB"/><stop offset="1" stop-color="#748FFC"/></linearGradient>
   <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB547" stop-opacity=".35"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></linearGradient>
   <linearGradient id="g-front" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6E9EF"/></linearGradient>
   <linearGradient id="g-side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9CED8"/><stop offset="1" stop-color="#AEB5C2"/></linearGradient>
