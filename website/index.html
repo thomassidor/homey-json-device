@@ -28,6 +28,7 @@
   "applicationCategory": "UtilitiesApplication",
   "operatingSystem": "Homey Pro",
   "image": "https://jsondevice.thomassidor.com/og.png",
+  "installUrl": "https://homey.app/a/com.thomassidor.jsondevice/",
   "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
   "sameAs": ["https://github.com/thomassidor/homey-json-device"],
   "author": { "@type": "Person", "name": "Thomas René Sidor", "url": "https://thomassidor.com/" }
@@ -141,10 +142,12 @@
 
 <section class="wrap" id="install">
   <h2>Install</h2>
-  <p>JSON Device is on its way to the Homey App Store. Until it's there, install it on a Homey Pro from the source with the Homey CLI:</p>
-<pre class="term" aria-label="Installing from source"><span class="p">$</span> git clone https://github.com/thomassidor/homey-json-device
-<span class="p">$</span> cd homey-json-device &amp;&amp; npm install
-<span class="p">$</span> npx homey app install</pre>
+  <p>Get JSON Device from the Homey App Store and install it on your Homey Pro:</p>
+  <p class="cta">
+    <a class="button" href="https://homey.app/a/com.thomassidor.jsondevice/">Get it on the Homey App Store</a>
+    <a class="button ghost" href="https://homey.app/en-dk/app/com.thomassidor.jsondevice/test/">Try the test version</a>
+  </p>
+  <p>The test version gets new releases before the App Store does.</p>
   <p>Then add a device with <strong>+</strong> in Devices: <strong>JSON Device</strong>, then <strong>JSON URL</strong>. To change the URL or tick other values later, choose <strong>Repair</strong> on the device.</p>
   <p>It needs Homey Pro with firmware 12.2 or later. Free, open source under the MIT licence.</p>
 </section>
