@@ -1,5 +1,7 @@
 # JSON Device for Homey
 
+![A JSON document feeding a display of values](assets/images/xlarge.png)
+
 Turn any URL that answers with JSON into a Homey device.
 
 Enter the URL. Homey fetches it once and lists every value in it. Tick the ones you want, and each one becomes a value on the device with its own Insights history and Flow cards.
@@ -49,5 +51,25 @@ npm test               # vitest
 npm run typecheck
 npm run validate       # homey app validate --level publish
 npx homey app run      # run on your Homey
-npm run images         # re-render the store images from assets/icon.svg
 ```
+
+### Store assets
+
+Athom reviews the App Store assets against its [guidelines](https://apps.developer.homey.app/app-store/guidelines). `homey app validate` checks almost none of them, so `test/store.test.ts` does:
+
+| Asset | Rule |
+|---|---|
+| `assets/icon.svg`, `drivers/json/assets/icon.svg` | Line art on a transparent, full 960 canvas: no fills, gradients or background. Homey draws an icon as a white mask on `brandColor`, as small as 24 px. The driver icon shows the device seen from the right, and is not the app icon. |
+| `assets/images/*` | Colour to every edge, not a flat icon on a plain background, no text, no Homey logo or hardware. |
+| `drivers/json/assets/images/*` | A recognisable picture of the device on white, not the app image. |
+| `README.txt`, `README.da.txt` | Plain text, one or two paragraphs, no URLs, no Markdown, no list of features or Flow cards. A translated description needs a translated readme. |
+| `description` | A one-line tagline, without the app name. |
+
+The images are drawn in code: the display is rendered in true perspective, its screen warped pixel by pixel. To redraw them, change the scenes and re-render:
+
+```sh
+npm run images         # scripts/images.mjs → assets/images, drivers/json/assets/images, artwork/renders
+npm run icons          # scripts/render-icons.mjs → artwork/renders/icons.png: both icons as Homey draws them, 24 px to 144 px
+```
+
+Look at the 24 px row before you ship an icon redraw. An app installed with the CLI shows no icons in Homey; they come from Athom's CDN once the app is published.

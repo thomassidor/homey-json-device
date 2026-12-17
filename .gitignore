@@ -2,3 +2,5 @@ node_modules/
 .homeybuild/
 /env.json
 *.log
+# Renders are for looking at; the shipped images are in assets/ and drivers/
+artwork/renders/

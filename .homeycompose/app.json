@@ -11,8 +11,8 @@
     "da": "JSON-enhed"
   },
   "description": {
-    "en": "Turn any JSON URL into a device: pick the values, watch them on Homey",
-    "da": "Gør enhver JSON-URL til en enhed: vælg værdierne, og følg dem i Homey"
+    "en": "Watch any JSON feed live, value by value",
+    "da": "Følg ethvert JSON-feed live, værdi for værdi"
   },
   "category": [
     "tools"

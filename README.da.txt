@@ -1,0 +1,3 @@
+Serverstatistik, en hjemmebygget sensor, en statusside eller API'et fra en tjeneste, du bruger: Svarer den med JSON, kan den bo på din Homey. Indsæt adressen, og Homey viser alt, hvad den indeholder. Sæt flueben ved de værdier, du interesserer dig for, og hver af dem bliver en del af en enhed, med navn og måleenhed udledt af dataene, sin egen historik i Insights og en plads i dine Flows.
+
+Homey henter selv adressen, så tit du vil, så adresser på dit hjemmenetværk virker lige så godt som adresser på internettet, og en request-header kan bære en API-nøgle. Holder adressen op med at svare, siger enheden det og beholder sine seneste værdier.
