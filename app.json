@@ -30,6 +30,7 @@
     "email": "mail@thomassidor.com"
   },
   "source": "https://github.com/thomassidor/homey-json-device",
+  "homeyCommunityTopicId": 163664,
   "bugs": {
     "url": "https://github.com/thomassidor/homey-json-device/issues"
   },
