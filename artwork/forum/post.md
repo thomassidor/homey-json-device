@@ -2,11 +2,11 @@ Title: [APP][Pro] JSON Device – turn any JSON URL into a Homey device
 
 ---
 
-![banner.png]
+![JSON Device](https://raw.githubusercontent.com/thomassidor/homey-json-device/8f72018/artwork/forum/banner.png)
 
 If it answers with JSON, it can live on your Homey: server stats, a home-made sensor, a status page or the API of a service you use.
 
-![how-it-works.png]
+![Paste a URL, tick the values, get a device](https://raw.githubusercontent.com/thomassidor/homey-json-device/8f72018/artwork/forum/how-it-works.png)
 
 **How it works**
 1. Paste the URL (a header with an API key is fine)
