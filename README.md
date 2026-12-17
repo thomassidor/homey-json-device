@@ -4,6 +4,8 @@
 
 Turn any URL that answers with JSON into a Homey device.
 
+Website: **[jsondevice.thomassidor.com](https://jsondevice.thomassidor.com/)**
+
 Enter the URL. Homey fetches it once and lists every value in it. Tick the ones you want, and each one becomes a value on the device with its own Insights history and Flow cards.
 
 ```json
@@ -73,3 +75,14 @@ npm run icons          # scripts/render-icons.mjs → artwork/renders/icons.png:
 ```
 
 Look at the 24 px row before you ship an icon redraw, then check the real thing: an app installed with `homey app install` shows its icons on the Homey. Homey's renderer is stricter than a browser: it ignores `fill`, `stroke` and the like on the root `<svg>`, so put them on a `<g>`, and it draws nothing for a zero-length path, so draw dots as circles. The test checks both.
+
+### Website
+
+`website/` is the page at https://jsondevice.thomassidor.com: plain HTML and CSS with no build step and nothing inline except a JSON-LD block. Its only script is the privacy-friendly analytics of [tallykeeper](https://github.com/thomassidor/tallykeeper) (`/_tk/script.js`, served from the site's own origin), and it's hosted with [sitekeeper](https://github.com/thomassidor/sitekeeper), whose site config holds its CSP: `'self'` only. `test/website.test.ts` checks that the page loads nothing from elsewhere and keeps the tracker. `website/` is in `.homeyignore`, so it doesn't ship with the app.
+
+```sh
+npm run website:images                                         # scripts/website.mjs → website/hero.webp, website/og.png, from the store image
+hostctl deploy jsondevice.thomassidor.com --dir website        # deploy it as it is
+```
+
+A change to what the app does belongs in both this README and the page.

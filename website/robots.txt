@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://jsondevice.thomassidor.com/sitemap.xml

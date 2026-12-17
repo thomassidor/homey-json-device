@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>JSON Device for Homey: any JSON URL, live on your Homey</title>
+<meta name="description" content="A Homey app that turns any URL answering with JSON into a device. Paste the address, tick the values you want, and each one gets a name, a unit, Insights history and Flow cards.">
+<meta name="color-scheme" content="light">
+<link rel="canonical" href="https://jsondevice.thomassidor.com/">
+<link rel="icon" href="mark.svg" type="image/svg+xml">
+<link rel="stylesheet" href="style.css">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://jsondevice.thomassidor.com/">
+<meta property="og:title" content="JSON Device for Homey">
+<meta property="og:description" content="Server stats, a home-made sensor, a status page: if it answers with JSON, it can live on your Homey, value by value.">
+<meta property="og:image" content="https://jsondevice.thomassidor.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A JSON document feeding a display of values">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "SoftwareApplication",
+  "name": "JSON Device",
+  "description": "A Homey app that turns any URL answering with JSON into a device, with a name, unit, Insights history and Flow cards for each value.",
+  "url": "https://jsondevice.thomassidor.com/",
+  "applicationCategory": "UtilitiesApplication",
+  "operatingSystem": "Homey Pro",
+  "image": "https://jsondevice.thomassidor.com/og.png",
+  "offers": { "@type": "Offer", "price": "0", "priceCurrency": "EUR" },
+  "sameAs": ["https://github.com/thomassidor/homey-json-device"],
+  "author": { "@type": "Person", "name": "Thomas René Sidor", "url": "https://thomassidor.com/" }
+}
+</script>
+<script defer src="/_tk/script.js" data-outbound data-downloads></script>
+</head>
+<body>
+
+<nav class="ts-bar" aria-label="thomassidor.com">
+  <div class="wrap"><a href="https://thomassidor.com/"><span aria-hidden="true">←</span> More projects on <strong>thomassidor.com</strong></a></div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-in">
+    <div class="hero-txt">
+      <p class="brand"><img src="mark.svg" alt="" width="30" height="30"> JSON Device <span class="for">for Homey</span></p>
+      <h1>Any JSON URL, live on your Homey.</h1>
+      <p class="lede">Server stats, a home-made sensor, a status page or the API of a service you use: if it answers with JSON, it can live on your Homey. Paste the address, tick the values you care about, and each one becomes part of a device with its own history in Insights and a place in your Flows.</p>
+      <p class="cta">
+        <a class="button" href="#install">Install</a>
+        <a class="button ghost" href="https://github.com/thomassidor/homey-json-device">Source on GitHub</a>
+      </p>
+    </div>
+    <img class="hero-img" src="hero.webp" alt="A JSON document feeding a display that shows a gauge and a line chart" width="1000" height="700">
+  </div>
+</header>
+
+<main>
+
+<section class="wrap" id="how">
+  <h2>Three steps, no code</h2>
+  <ol class="steps">
+    <li>
+      <h3>Paste the URL</h3>
+      <p>http or https, on the internet or on your home network: Homey fetches it itself. A request header can carry an API key.</p>
+    </li>
+    <li>
+      <h3>Tick the values</h3>
+      <p>Homey fetches the address once and lists every value in it, with the name and unit it worked out. Tick the ones you want.</p>
+    </li>
+    <li>
+      <h3>Use them</h3>
+      <p>Each value is shown on the device, kept in Insights and ready for Flows. Homey fetches again as often as you like, from every 5 seconds to once a day.</p>
+    </li>
+  </ol>
+</section>
+
+<section class="wrap" id="example">
+  <h2>From this, to this</h2>
+  <p>A server's status page answers with this:</p>
+  <div class="pair">
+<pre class="json" aria-label="An example JSON document"><span class="b">{</span>
+  <span class="k">"cpu"</span>: <span class="b">{</span> <span class="k">"usage_percent"</span>: <span class="n">3.4</span> <span class="b">}</span>,
+  <span class="k">"memory"</span>: <span class="b">{</span>
+    <span class="k">"total_mb"</span>: <span class="n">3814</span>,
+    <span class="k">"free_percent"</span>: <span class="n">82</span>
+  <span class="b">}</span>,
+  <span class="k">"system"</span>: <span class="b">{</span> <span class="k">"os"</span>: <span class="s">"Ubuntu 26.04.1 LTS"</span> <span class="b">}</span>,
+  <span class="k">"apps"</span>: <span class="b">{</span>
+    <span class="k">"tallykeeper"</span>: <span class="b">{</span> <span class="k">"state"</span>: <span class="s">"healthy"</span> <span class="b">}</span>
+  <span class="b">}</span>
+<span class="b">}</span></pre>
+    <div class="device" role="img" aria-label="The device in Homey: CPU usage 3.4 %, Memory total 3814 MB, Memory free 82 %, System OS Ubuntu 26.04.1 LTS, Tallykeeper state healthy">
+      <p class="device-name"><img src="mark.svg" alt="" width="22" height="22"> Web server</p>
+      <dl>
+        <div><dt>CPU usage</dt><dd>3.4 <span>%</span></dd></div>
+        <div><dt>Memory total</dt><dd>3814 <span>MB</span></dd></div>
+        <div><dt>Memory free</dt><dd>82 <span>%</span></dd></div>
+        <div><dt>System OS</dt><dd>Ubuntu 26.04.1 LTS</dd></div>
+        <div><dt>Tallykeeper state</dt><dd>healthy</dd></div>
+      </dl>
+    </div>
+  </div>
+  <p class="note">The names and units come from the keys: <code>usage_percent</code> is a percentage, <code>total_mb</code> is megabytes. Nested values get a dotted path, such as <code>apps.tallykeeper.state</code>, and array items their index.</p>
+</section>
+
+<section class="wrap" id="features">
+  <h2>What you get</h2>
+  <div class="grid">
+    <article>
+      <h3>Numbers, text and yes/no</h3>
+      <p>Numbers get Insights history. Text and booleans are shown as they are. A value's type is learned the first time it has one, so a <code>null</code> later doesn't break it.</p>
+    </article>
+    <article>
+      <h3>Units from names</h3>
+      <p><code>_percent</code> gives %, <code>_mb</code> MB, <code>_celsius</code> °C, <code>_kwh</code> kWh, <code>_bytes_per_s</code> B/s and about thirty more. Or set a name and unit yourself.</p>
+    </article>
+    <article>
+      <h3>Your home network too</h3>
+      <p>Homey does the fetching, so a sensor or NAS on your LAN works as well as an API on the internet. Headers such as <code>Authorization</code> are sent with every fetch.</p>
+    </article>
+    <article>
+      <h3>Honest when it fails</h3>
+      <p>If the URL stops answering, the device shows a warning, keeps its last values and fires a Flow once per outage, not once per try.</p>
+    </article>
+  </div>
+</section>
+
+<section class="wrap" id="flows">
+  <h2>Flow cards</h2>
+  <dl class="cards">
+    <dt class="when">When</dt>
+    <dd>A value changed (one value or any value, with the name, the text and the number as tokens) · The URL stopped answering</dd>
+    <dt class="and">And</dt>
+    <dd>A value is above a number · A value is a given text · The URL answers</dd>
+    <dt class="then">Then</dt>
+    <dd>Fetch now</dd>
+  </dl>
+</section>
+
+<section class="wrap" id="install">
+  <h2>Install</h2>
+  <p>JSON Device is on its way to the Homey App Store. Until it's there, install it on a Homey Pro from the source with the Homey CLI:</p>
+<pre class="term" aria-label="Installing from source"><span class="p">$</span> git clone https://github.com/thomassidor/homey-json-device
+<span class="p">$</span> cd homey-json-device &amp;&amp; npm install
+<span class="p">$</span> npx homey app install</pre>
+  <p>Then add a device with <strong>+</strong> in Devices: <strong>JSON Device</strong>, then <strong>JSON URL</strong>. To change the URL or tick other values later, choose <strong>Repair</strong> on the device.</p>
+  <p>It needs Homey Pro with firmware 12.2 or later. Free, open source under the MIT licence.</p>
+</section>
+
+</main>
+
+<footer>
+  <div class="wrap">
+    <p><a href="https://github.com/thomassidor/homey-json-device">github.com/thomassidor/homey-json-device</a> · By <a href="https://thomassidor.com/">Thomas René Sidor</a> · Counted by <a href="https://tallykeeper.thomassidor.com/">tallykeeper</a>: no cookies, no personal data</p>
+  </div>
+</footer>
+
+</body>
+</html>

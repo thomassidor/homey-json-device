@@ -11,7 +11,8 @@
     "test": "vitest run",
     "images": "node scripts/images.mjs",
     "icons": "node scripts/render-icons.mjs",
-    "validate": "homey app validate --level publish"
+    "validate": "homey app validate --level publish",
+    "website:images": "node scripts/website.mjs"
   },
   "engines": {
     "node": ">=18"
