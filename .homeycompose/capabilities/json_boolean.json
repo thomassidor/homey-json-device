@@ -1,0 +1,11 @@
+{
+  "type": "boolean",
+  "title": { "en": "Yes/no", "da": "Ja/nej" },
+  "getable": true,
+  "setable": false,
+  "insights": true,
+  "insightsTitleTrue": { "en": "Turned true", "da": "Blev sand" },
+  "insightsTitleFalse": { "en": "Turned false", "da": "Blev falsk" },
+  "uiComponent": "sensor",
+  "icon": "/assets/capability-boolean.svg"
+}

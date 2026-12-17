@@ -1,0 +1,13 @@
+{
+  "title": { "en": "The URL stopped answering", "da": "URL'en holdt op med at svare" },
+  "hint": {
+    "en": "Runs once when a fetch fails after one that worked, not on every failed attempt.",
+    "da": "Kører én gang, når en hentning fejler efter en, der virkede – ikke ved hvert mislykket forsøg."
+  },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=json" }
+  ],
+  "tokens": [
+    { "name": "error", "type": "string", "title": { "en": "Error", "da": "Fejl" }, "example": { "en": "HTTP 503", "da": "HTTP 503" } }
+  ]
+}

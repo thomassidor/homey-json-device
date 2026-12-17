@@ -1,0 +1,344 @@
+<!--
+  Pairing and repair: enter the URL, fetch it once, tick the values the device shows.
+
+  Homey injects pair views into its own document (no iframe), so every CSS rule is
+  scoped to #jd-pair and ids carry a jd- prefix. drivers/json/repair/url.html must be
+  an identical copy (a test checks it): repair reuses this view, with the device's
+  current settings filled in.
+-->
+<style>
+  #jd-pair {
+    --jd-accent: #3B5BDB;
+    --jd-accent-ink: #ffffff;
+    --jd-accent-tint: #EEF2FD;
+    --jd-accent-strong: #2C46B4;
+    --jd-ring: rgba(59, 91, 219, .18);
+    --jd-ink: #16181d;
+    --jd-body: #4b5563;
+    --jd-muted: #6a7180;
+    --jd-surface: #ffffff;
+    --jd-edge: #dfe3e9;
+    --jd-line: #eceef2;
+    --jd-chev: #8f97a3;
+    --jd-bad-bg: #fdeceb;
+    --jd-bad-ink: #8f1d18;
+    padding: 18px 16px 24px;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+    color: var(--jd-ink);
+    -webkit-font-smoothing: antialiased;
+  }
+  #jd-pair * { box-sizing: border-box; }
+  #jd-pair [hidden] { display: none !important; }
+
+  #jd-pair .steps { display: flex; align-items: center; gap: 6px; margin-bottom: 14px; }
+  #jd-pair .steps i { width: 22px; height: 4px; border-radius: 999px; background: var(--jd-edge); }
+  #jd-pair .steps i.on { background: var(--jd-accent); }
+  #jd-pair .steps span { margin-inline-start: 4px; font-size: 13px; color: var(--jd-muted); }
+
+  #jd-pair h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.3; font-weight: 700; letter-spacing: -.01em; }
+  #jd-pair .sub { margin: 0 0 20px; font-size: 15px; line-height: 1.5; color: var(--jd-body); }
+
+  #jd-pair .field { margin-bottom: 14px; min-width: 0; }
+  #jd-pair .field label { display: block; margin: 0 0 6px; font-size: 13px; font-weight: 600; }
+  #jd-pair .field label small { font-weight: 400; color: var(--jd-muted); }
+  #jd-pair .row2 { display: flex; gap: 10px; }
+  #jd-pair .row2 .grow { flex: 1 1 auto; }
+  #jd-pair .row2 .narrow { flex: 0 0 34%; }
+
+  #jd-pair input[type=text], #jd-pair input[type=url], #jd-pair input[type=number], #jd-pair textarea {
+    width: 100%; margin: 0; padding: 12px 13px; font-size: 16px; line-height: 1.25; font-family: inherit;
+    border: 1.5px solid var(--jd-edge); border-radius: 12px; background: var(--jd-surface); color: var(--jd-ink);
+    -webkit-appearance: none; appearance: none; transition: border-color .12s ease, box-shadow .12s ease;
+  }
+  #jd-pair textarea { min-height: 84px; resize: vertical; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 14px; }
+  #jd-pair input::placeholder, #jd-pair textarea::placeholder { color: #a3a9b3; }
+  #jd-pair input:focus, #jd-pair textarea:focus { outline: none; border-color: var(--jd-accent); box-shadow: 0 0 0 3px var(--jd-ring); }
+  #jd-pair input[aria-invalid="true"] { border-color: #d9534f; }
+
+  #jd-pair .btn-primary {
+    display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px;
+    margin-top: 6px; padding: 14px; border: none; border-radius: 12px;
+    background: var(--jd-accent); color: var(--jd-accent-ink);
+    font-family: inherit; font-size: 16px; font-weight: 600; line-height: 1.2; cursor: pointer; transition: background .12s ease;
+  }
+  #jd-pair .btn-primary:active { background: var(--jd-accent-strong); }
+  #jd-pair .btn-primary:disabled { background: var(--jd-line); color: var(--jd-chev); cursor: progress; }
+
+  #jd-pair .link {
+    display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0; border: none; background: none;
+    font-family: inherit; font-size: 15px; font-weight: 600; line-height: 1.2; color: var(--jd-accent); cursor: pointer;
+  }
+  #jd-pair .links { display: flex; gap: 18px; flex-wrap: wrap; }
+
+  #jd-pair .msg { margin: 14px 0 0; padding: 12px 13px; border-radius: 12px; font-size: 14px; line-height: 1.45; overflow-wrap: anywhere; }
+  #jd-pair .msg.bad { background: var(--jd-bad-bg); color: var(--jd-bad-ink); }
+  #jd-pair .note { margin: 12px 0 0; font-size: 13px; line-height: 1.5; color: var(--jd-muted); }
+
+  /* Step 2: the values, grouped by their top-level key */
+  #jd-pair .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+  #jd-pair .head-row .count { font-size: 13px; color: var(--jd-muted); }
+  #jd-pair .group { margin: 16px 0 6px; font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--jd-muted); }
+  #jd-pair .list { border: 1.5px solid var(--jd-edge); border-radius: 12px; overflow: hidden; background: var(--jd-surface); }
+  #jd-pair .item { display: flex; align-items: center; gap: 12px; min-height: 52px; padding: 9px 14px; cursor: pointer; }
+  #jd-pair .item + .item { border-top: 1px solid var(--jd-line); }
+  #jd-pair .item.sel { background: var(--jd-accent-tint); }
+  #jd-pair .item input { flex: none; width: 22px; height: 22px; margin: 0; accent-color: var(--jd-accent); }
+  #jd-pair .item .txt { flex: 1; min-width: 0; }
+  #jd-pair .item .name { display: block; font-size: 15px; font-weight: 500; line-height: 1.3; overflow-wrap: anywhere; }
+  #jd-pair .item .path { display: block; font-size: 12px; line-height: 1.3; color: var(--jd-muted); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; overflow-wrap: anywhere; }
+  #jd-pair .item .val { flex: none; max-width: 40%; text-align: end; font-size: 14px; color: var(--jd-body); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #jd-pair .item.empty .val { color: var(--jd-chev); }
+
+  #jd-pair .dock {
+    position: sticky; bottom: 0; margin: 14px -16px -24px; padding: 12px 16px 20px;
+    background: linear-gradient(to bottom, rgba(255, 255, 255, 0), #ffffff 18px);
+  }
+
+  #jd-pair .spin {
+    flex: none; width: 16px; height: 16px; border-radius: 50%;
+    border: 2px solid currentColor; border-right-color: transparent; animation: jd-spin .8s linear infinite;
+  }
+  @keyframes jd-spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { #jd-pair .spin { animation-duration: 2s; } }
+</style>
+
+<div id="jd-pair">
+  <!-- Step 1: the URL -->
+  <form id="jd-step1" novalidate>
+    <div class="steps" aria-hidden="true"><i class="on"></i><i></i><span data-jd-i18n="pair.step1"></span></div>
+    <h2 data-jd-i18n="pair.title"></h2>
+    <p class="sub" data-jd-i18n="pair.intro"></p>
+
+    <div class="field">
+      <label for="jd-url" data-jd-i18n="pair.url"></label>
+      <input id="jd-url" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://example.com/status.json">
+    </div>
+
+    <button type="button" class="link" id="jd-headers-toggle" data-jd-i18n="pair.add_headers"></button>
+    <div class="field" id="jd-headers-field" hidden>
+      <label for="jd-headers"><span data-jd-i18n="pair.headers"></span> <small data-jd-i18n="pair.optional"></small></label>
+      <textarea id="jd-headers" autocapitalize="off" spellcheck="false" placeholder="Authorization: Bearer …"></textarea>
+    </div>
+
+    <button type="submit" class="btn-primary" id="jd-fetch"></button>
+    <p class="msg bad" id="jd-error1" role="alert" hidden></p>
+    <p class="note" data-jd-i18n="pair.local_note"></p>
+  </form>
+
+  <!-- Step 2: the values -->
+  <form id="jd-step2" novalidate hidden>
+    <div class="steps" aria-hidden="true"><i class="on"></i><i class="on"></i><span data-jd-i18n="pair.step2"></span></div>
+    <h2 data-jd-i18n="pair.pick_title"></h2>
+    <p class="sub" data-jd-i18n="pair.pick_intro"></p>
+
+    <div class="row2">
+      <div class="field grow" id="jd-name-field">
+        <label for="jd-name" data-jd-i18n="pair.name"></label>
+        <input id="jd-name" type="text" autocomplete="off">
+      </div>
+      <div class="field narrow">
+        <label for="jd-interval"><span data-jd-i18n="pair.interval"></span> <small data-jd-i18n="pair.seconds"></small></label>
+        <input id="jd-interval" type="number" inputmode="numeric" min="5" max="86400" step="1">
+      </div>
+    </div>
+
+    <div class="head-row">
+      <span class="count" id="jd-count"></span>
+      <div class="links">
+        <button type="button" class="link" id="jd-all" data-jd-i18n="pair.select_all"></button>
+        <button type="button" class="link" id="jd-none" data-jd-i18n="pair.select_none"></button>
+      </div>
+    </div>
+    <div id="jd-groups"></div>
+    <p class="note" id="jd-truncated" hidden></p>
+
+    <div class="dock">
+      <button type="submit" class="btn-primary" id="jd-finish"></button>
+      <p class="msg bad" id="jd-error2" role="alert" hidden></p>
+      <div class="links" style="margin-top:8px"><button type="button" class="link" id="jd-back" data-jd-i18n="pair.back"></button></div>
+    </div>
+  </form>
+</div>
+
+<script type="application/javascript">
+(function () {
+  var root = document.getElementById('jd-pair');
+  if (!root || root.dataset.booted) return;
+  root.dataset.booted = '1';
+  var $ = function (id) { return root.querySelector('#' + id); };
+  var t = function (key, tokens) { return Homey.__(key, tokens); };
+  var PRESELECT_MAX = 30;
+
+  var mode = 'pair';
+  var specs = {};      // path → { path, title?, units? } kept from the current settings (repair)
+  var fields = [];     // from 'probe'
+  var selected = {};   // path → true
+
+  function node(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  function translate() {
+    root.querySelectorAll('[data-jd-i18n]').forEach(function (n) { n.textContent = t(n.getAttribute('data-jd-i18n')); });
+  }
+  function busy(btn, on, labelKey) {
+    btn.disabled = on;
+    btn.replaceChildren();
+    if (on) btn.appendChild(node('span', 'spin'));
+    btn.appendChild(node('span', null, t(labelKey)));
+  }
+  function showError(el, err) {
+    el.textContent = err ? (err.message || String(err)) : '';
+    el.hidden = !err;
+  }
+  function show(step) {
+    $('jd-step1').hidden = step !== 1;
+    $('jd-step2').hidden = step !== 2;
+    root.scrollIntoView && root.scrollIntoView({ block: 'start' });
+  }
+
+  translate();
+  busy($('jd-fetch'), false, 'pair.fetch');
+  busy($('jd-finish'), false, 'pair.add');
+  if (Homey.setTitle) Homey.setTitle(t('pair.window_title'));
+
+  $('jd-headers-toggle').addEventListener('click', function () {
+    $('jd-headers-field').hidden = false;
+    $('jd-headers-toggle').hidden = true;
+    $('jd-headers').focus();
+  });
+
+  Homey.emit('init').then(function (res) {
+    mode = res.mode;
+    $('jd-url').value = res.url || '';
+    $('jd-headers').value = res.headers || '';
+    if (res.headers) { $('jd-headers-field').hidden = false; $('jd-headers-toggle').hidden = true; }
+    $('jd-interval').value = res.interval || 60;
+    (res.specs || []).forEach(function (s) { specs[s.path] = s; });
+    if (mode === 'repair') {
+      $('jd-name-field').hidden = true;
+      busy($('jd-finish'), false, 'pair.save');
+      if (Homey.setTitle) Homey.setTitle(t('pair.repair_title'));
+    }
+    $('jd-url').focus();
+  }).catch(function (err) { showError($('jd-error1'), err); });
+
+  // ---- step 1 ---------------------------------------------------------------
+  $('jd-step1').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    var url = $('jd-url').value.trim();
+    $('jd-url').removeAttribute('aria-invalid');
+    if (!/^https?:\/\/\S+$/i.test(url)) {
+      $('jd-url').setAttribute('aria-invalid', 'true');
+      showError($('jd-error1'), new Error(t('pair.bad_url')));
+      $('jd-url').focus();
+      return;
+    }
+    showError($('jd-error1'), null);
+    busy($('jd-fetch'), true, 'pair.fetching');
+    Homey.emit('probe', { url: url, headers: $('jd-headers').value }).then(function (res) {
+      busy($('jd-fetch'), false, 'pair.fetch');
+      fields = res.fields;
+      selected = {};
+      var known = Object.keys(specs);
+      if (known.length) {
+        known.forEach(function (p) { selected[p] = true; });
+      } else if (fields.length <= PRESELECT_MAX) {
+        fields.forEach(function (f) { if (f.type) selected[f.path] = true; });
+      }
+      if (!$('jd-name').value) $('jd-name').value = res.name || '';
+      $('jd-truncated').hidden = res.total <= fields.length;
+      $('jd-truncated').textContent = t('pair.truncated', { shown: fields.length, total: res.total });
+      render();
+      show(2);
+    }).catch(function (err) {
+      busy($('jd-fetch'), false, 'pair.fetch');
+      showError($('jd-error1'), err);
+    });
+  });
+
+  // ---- step 2 ---------------------------------------------------------------
+  function count() {
+    var n = fields.filter(function (f) { return selected[f.path]; }).length;
+    $('jd-count').textContent = t(n === 1 ? 'pair.selected_one' : 'pair.selected_many', { count: n });
+  }
+
+  function render() {
+    var box = $('jd-groups');
+    box.replaceChildren();
+    var groups = [];
+    var byKey = {};
+    fields.forEach(function (f) {
+      var key = f.path.indexOf('.') > 0 ? f.path.split('.')[0] : '';
+      if (!byKey[key]) { byKey[key] = []; groups.push(key); }
+      byKey[key].push(f);
+    });
+    // Top-level values first, then each object
+    groups.sort(function (a, b) { return (a === '' ? 0 : 1) - (b === '' ? 0 : 1); });
+    groups.forEach(function (key) {
+      if (groups.length > 1) box.appendChild(node('div', 'group', key || t('pair.top_level')));
+      var list = node('div', 'list');
+      byKey[key].forEach(function (f) {
+        var spec = specs[f.path] || {};
+        var row = node('label', 'item' + (selected[f.path] ? ' sel' : '') + (f.type ? '' : ' empty'));
+        var cb = node('input');
+        cb.type = 'checkbox';
+        cb.checked = !!selected[f.path];
+        cb.addEventListener('change', function () {
+          if (cb.checked) selected[f.path] = true; else delete selected[f.path];
+          row.classList.toggle('sel', cb.checked);
+          count();
+        });
+        var txt = node('span', 'txt');
+        txt.appendChild(node('span', 'name', spec.title || f.title));
+        txt.appendChild(node('span', 'path', f.path));
+        var units = spec.units != null ? spec.units : f.units;
+        var val = f.value + (units && f.type === 'number' ? ' ' + units : '');
+        row.appendChild(cb);
+        row.appendChild(txt);
+        row.appendChild(node('span', 'val', val));
+        list.appendChild(row);
+      });
+      box.appendChild(list);
+    });
+    count();
+  }
+
+  function setAll(on) {
+    selected = {};
+    if (on) fields.forEach(function (f) { selected[f.path] = true; });
+    render();
+  }
+  $('jd-all').addEventListener('click', function () { setAll(true); });
+  $('jd-none').addEventListener('click', function () { setAll(false); });
+  $('jd-back').addEventListener('click', function () { showError($('jd-error2'), null); show(1); });
+
+  $('jd-step2').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    // Keep the list order; fields kept from the settings that the document no longer has stay too.
+    var chosen = fields.filter(function (f) { return selected[f.path]; }).map(function (f) { return specs[f.path] || { path: f.path }; });
+    Object.keys(specs).forEach(function (p) {
+      if (selected[p] && !fields.some(function (f) { return f.path === p; })) chosen.push(specs[p]);
+    });
+    if (!chosen.length) { showError($('jd-error2'), new Error(t('pair.pick_one'))); return; }
+    showError($('jd-error2'), null);
+    var label = mode === 'repair' ? 'pair.save' : 'pair.add';
+    busy($('jd-finish'), true, mode === 'repair' ? 'pair.saving' : 'pair.adding');
+    Homey.emit('finish', {
+      url: $('jd-url').value.trim(),
+      headers: $('jd-headers').value,
+      interval: Number($('jd-interval').value) || 60,
+      name: $('jd-name').value,
+      fields: chosen,
+    }).then(function (device) {
+      if (mode === 'repair') return Homey.done();
+      return Homey.createDevice(device).then(function () { Homey.done(); });
+    }).catch(function (err) {
+      busy($('jd-finish'), false, label);
+      showError($('jd-error2'), err);
+    });
+  });
+})();
+</script>

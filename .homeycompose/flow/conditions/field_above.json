@@ -1,0 +1,9 @@
+{
+  "title": { "en": "Value !{{is|is not}} above …", "da": "Værdi !{{er|er ikke}} over …" },
+  "titleFormatted": { "en": "[[field]] !{{is|is not}} above [[number]]", "da": "[[field]] !{{er|er ikke}} over [[number]]" },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=json" },
+    { "type": "autocomplete", "name": "field", "title": { "en": "Value", "da": "Værdi" } },
+    { "type": "number", "name": "number", "title": { "en": "Number", "da": "Tal" } }
+  ]
+}

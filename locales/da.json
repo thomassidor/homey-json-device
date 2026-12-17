@@ -1,0 +1,46 @@
+{
+  "errors": {
+    "timeout": "URL'en svarede ikke inden for __detail__",
+    "network": "Kunne ikke nå URL'en (__detail__)",
+    "http": "URL'en svarede med HTTP __detail__",
+    "too_large": "Svaret er for stort (__detail__); grænsen er 2 MB",
+    "not_json": "URL'en svarede ikke med JSON: __detail__"
+  },
+  "pair": {
+    "window_title": "Tilføj JSON-enhed",
+    "repair_title": "Skift URL og værdier",
+    "step1": "Trin 1 af 2",
+    "step2": "Trin 2 af 2",
+    "title": "Hvor er JSON'en?",
+    "intro": "Indtast en URL, der svarer med JSON. Homey henter den nu, så du kan vælge, hvilke værdier der skal vises.",
+    "url": "URL",
+    "add_headers": "+ Tilføj request-headere",
+    "headers": "Request-headere",
+    "optional": "Én pr. linje, Navn: værdi",
+    "fetch": "Hent",
+    "fetching": "Henter…",
+    "bad_url": "Indtast en hel URL, der starter med http:// eller https://",
+    "local_note": "Homey henter selv URL'en, så adresser på dit hjemmenetværk virker også.",
+    "pick_title": "Vælg værdierne",
+    "pick_intro": "Hver valgt værdi bliver en værdi på enheden med egen historik og egne Flow-kort. Tal får en enhed ud fra navnet, hvor den er tydelig.",
+    "name": "Enhedens navn",
+    "interval": "Hent hvert",
+    "seconds": "sekunder",
+    "select_all": "Vælg alle",
+    "select_none": "Vælg ingen",
+    "selected_one": "1 værdi valgt",
+    "selected_many": "__count__ værdier valgt",
+    "top_level": "Øverste niveau",
+    "truncated": "Viser de første __shown__ af __total__ værdier. Tilføj andre under enhedens indstillinger.",
+    "no_fields": "JSON'en har ingen værdier at vise",
+    "pick_one": "Vælg mindst én værdi",
+    "add": "Tilføj enhed",
+    "adding": "Tilføjer…",
+    "save": "Gem",
+    "saving": "Gemmer…",
+    "back": "Tilbage"
+  },
+  "flow": {
+    "any_field": "Enhver værdi"
+  }
+}

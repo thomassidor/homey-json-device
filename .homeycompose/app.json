@@ -1,0 +1,35 @@
+{
+  "id": "com.thomassidor.jsondevice",
+  "version": "1.0.0",
+  "compatibility": ">=12.2.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "JSON Device",
+    "da": "JSON-enhed"
+  },
+  "description": {
+    "en": "Turn any JSON URL into a device: pick the values, watch them on Homey",
+    "da": "Gør enhver JSON-URL til en enhed: vælg værdierne, og følg dem i Homey"
+  },
+  "category": [
+    "tools"
+  ],
+  "permissions": [],
+  "brandColor": "#3B5BDB",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Thomas René Sidor",
+    "email": "mail@thomassidor.com"
+  },
+  "source": "https://github.com/thomassidor/homey-json-device",
+  "bugs": {
+    "url": "https://github.com/thomassidor/homey-json-device/issues"
+  }
+}

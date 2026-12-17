@@ -1,0 +1,10 @@
+{
+  "title": { "en": "Value !{{is|is not}} …", "da": "Værdi !{{er|er ikke}} …" },
+  "titleFormatted": { "en": "[[field]] !{{is|is not}} [[value]]", "da": "[[field]] !{{er|er ikke}} [[value]]" },
+  "hint": { "en": "Compares as text, ignoring upper and lower case.", "da": "Sammenligner som tekst, uden forskel på store og små bogstaver." },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=json" },
+    { "type": "autocomplete", "name": "field", "title": { "en": "Value", "da": "Værdi" } },
+    { "type": "text", "name": "value", "title": { "en": "Text", "da": "Tekst" }, "placeholder": { "en": "healthy", "da": "healthy" } }
+  ]
+}

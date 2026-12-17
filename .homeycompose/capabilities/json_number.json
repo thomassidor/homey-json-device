@@ -1,0 +1,9 @@
+{
+  "type": "number",
+  "title": { "en": "Number", "da": "Tal" },
+  "getable": true,
+  "setable": false,
+  "insights": true,
+  "uiComponent": "sensor",
+  "icon": "/assets/capability-number.svg"
+}

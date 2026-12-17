@@ -1,0 +1,13 @@
+{
+  "title": { "en": "A value changed", "da": "En værdi ændrede sig" },
+  "titleFormatted": { "en": "[[field]] changed", "da": "[[field]] ændrede sig" },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=json" },
+    { "type": "autocomplete", "name": "field", "title": { "en": "Value", "da": "Værdi" } }
+  ],
+  "tokens": [
+    { "name": "field", "type": "string", "title": { "en": "Name", "da": "Navn" }, "example": { "en": "CPU usage", "da": "CPU usage" } },
+    { "name": "value", "type": "string", "title": { "en": "Value", "da": "Værdi" }, "example": "42" },
+    { "name": "number", "type": "number", "title": { "en": "Value as number", "da": "Værdi som tal" }, "example": 42 }
+  ]
+}

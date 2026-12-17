@@ -1,0 +1,46 @@
+{
+  "errors": {
+    "timeout": "The URL did not answer within __detail__",
+    "network": "Could not reach the URL (__detail__)",
+    "http": "The URL answered with HTTP __detail__",
+    "too_large": "The response is too large (__detail__); the limit is 2 MB",
+    "not_json": "The URL did not answer with JSON: __detail__"
+  },
+  "pair": {
+    "window_title": "Add JSON device",
+    "repair_title": "Change URL and values",
+    "step1": "Step 1 of 2",
+    "step2": "Step 2 of 2",
+    "title": "Where is the JSON?",
+    "intro": "Enter a URL that answers with JSON. Homey fetches it now, so you can pick the values to show.",
+    "url": "URL",
+    "add_headers": "+ Add request headers",
+    "headers": "Request headers",
+    "optional": "One per line, Name: value",
+    "fetch": "Fetch",
+    "fetching": "Fetching…",
+    "bad_url": "Enter a full URL, starting with http:// or https://",
+    "local_note": "Homey fetches the URL itself, so addresses on your home network work too.",
+    "pick_title": "Pick the values",
+    "pick_intro": "Each ticked value becomes a value on the device, with its own history and Flow cards. Numbers get a unit from their name where it is clear.",
+    "name": "Device name",
+    "interval": "Fetch every",
+    "seconds": "seconds",
+    "select_all": "Select all",
+    "select_none": "Select none",
+    "selected_one": "1 value selected",
+    "selected_many": "__count__ values selected",
+    "top_level": "Top level",
+    "truncated": "Showing the first __shown__ of __total__ values. Add others under the device's settings.",
+    "no_fields": "The JSON has no values to show",
+    "pick_one": "Tick at least one value",
+    "add": "Add device",
+    "adding": "Adding…",
+    "save": "Save",
+    "saving": "Saving…",
+    "back": "Back"
+  },
+  "flow": {
+    "any_field": "Any value"
+  }
+}

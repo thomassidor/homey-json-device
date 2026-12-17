@@ -1,0 +1,400 @@
+{
+  "_comment": "This file is generated. Please edit .homeycompose/app.json instead.",
+  "id": "com.thomassidor.jsondevice",
+  "version": "1.0.0",
+  "compatibility": ">=12.2.0",
+  "sdk": 3,
+  "platforms": [
+    "local"
+  ],
+  "name": {
+    "en": "JSON Device",
+    "da": "JSON-enhed"
+  },
+  "description": {
+    "en": "Turn any JSON URL into a device: pick the values, watch them on Homey",
+    "da": "Gør enhver JSON-URL til en enhed: vælg værdierne, og følg dem i Homey"
+  },
+  "category": [
+    "tools"
+  ],
+  "permissions": [],
+  "brandColor": "#3B5BDB",
+  "images": {
+    "small": "/assets/images/small.png",
+    "large": "/assets/images/large.png",
+    "xlarge": "/assets/images/xlarge.png"
+  },
+  "author": {
+    "name": "Thomas René Sidor",
+    "email": "mail@thomassidor.com"
+  },
+  "source": "https://github.com/thomassidor/homey-json-device",
+  "bugs": {
+    "url": "https://github.com/thomassidor/homey-json-device/issues"
+  },
+  "flow": {
+    "triggers": [
+      {
+        "title": {
+          "en": "The URL stopped answering",
+          "da": "URL'en holdt op med at svare"
+        },
+        "hint": {
+          "en": "Runs once when a fetch fails after one that worked, not on every failed attempt.",
+          "da": "Kører én gang, når en hentning fejler efter en, der virkede – ikke ved hvert mislykket forsøg."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=json"
+          }
+        ],
+        "tokens": [
+          {
+            "name": "error",
+            "type": "string",
+            "title": {
+              "en": "Error",
+              "da": "Fejl"
+            },
+            "example": {
+              "en": "HTTP 503",
+              "da": "HTTP 503"
+            }
+          }
+        ],
+        "id": "fetch_failed"
+      },
+      {
+        "title": {
+          "en": "A value changed",
+          "da": "En værdi ændrede sig"
+        },
+        "titleFormatted": {
+          "en": "[[field]] changed",
+          "da": "[[field]] ændrede sig"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=json"
+          },
+          {
+            "type": "autocomplete",
+            "name": "field",
+            "title": {
+              "en": "Value",
+              "da": "Værdi"
+            }
+          }
+        ],
+        "tokens": [
+          {
+            "name": "field",
+            "type": "string",
+            "title": {
+              "en": "Name",
+              "da": "Navn"
+            },
+            "example": {
+              "en": "CPU usage",
+              "da": "CPU usage"
+            }
+          },
+          {
+            "name": "value",
+            "type": "string",
+            "title": {
+              "en": "Value",
+              "da": "Værdi"
+            },
+            "example": "42"
+          },
+          {
+            "name": "number",
+            "type": "number",
+            "title": {
+              "en": "Value as number",
+              "da": "Værdi som tal"
+            },
+            "example": 42
+          }
+        ],
+        "id": "field_changed"
+      }
+    ],
+    "conditions": [
+      {
+        "title": {
+          "en": "The URL !{{answers|does not answer}}",
+          "da": "URL'en !{{svarer|svarer ikke}}"
+        },
+        "hint": {
+          "en": "Whether the latest fetch worked.",
+          "da": "Om den seneste hentning virkede."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=json"
+          }
+        ],
+        "id": "fetch_ok"
+      },
+      {
+        "title": {
+          "en": "Value !{{is|is not}} above …",
+          "da": "Værdi !{{er|er ikke}} over …"
+        },
+        "titleFormatted": {
+          "en": "[[field]] !{{is|is not}} above [[number]]",
+          "da": "[[field]] !{{er|er ikke}} over [[number]]"
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=json"
+          },
+          {
+            "type": "autocomplete",
+            "name": "field",
+            "title": {
+              "en": "Value",
+              "da": "Værdi"
+            }
+          },
+          {
+            "type": "number",
+            "name": "number",
+            "title": {
+              "en": "Number",
+              "da": "Tal"
+            }
+          }
+        ],
+        "id": "field_above"
+      },
+      {
+        "title": {
+          "en": "Value !{{is|is not}} …",
+          "da": "Værdi !{{er|er ikke}} …"
+        },
+        "titleFormatted": {
+          "en": "[[field]] !{{is|is not}} [[value]]",
+          "da": "[[field]] !{{er|er ikke}} [[value]]"
+        },
+        "hint": {
+          "en": "Compares as text, ignoring upper and lower case.",
+          "da": "Sammenligner som tekst, uden forskel på store og små bogstaver."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=json"
+          },
+          {
+            "type": "autocomplete",
+            "name": "field",
+            "title": {
+              "en": "Value",
+              "da": "Værdi"
+            }
+          },
+          {
+            "type": "text",
+            "name": "value",
+            "title": {
+              "en": "Text",
+              "da": "Tekst"
+            },
+            "placeholder": {
+              "en": "healthy",
+              "da": "healthy"
+            }
+          }
+        ],
+        "id": "field_equals"
+      }
+    ],
+    "actions": [
+      {
+        "title": {
+          "en": "Fetch now",
+          "da": "Hent nu"
+        },
+        "hint": {
+          "en": "Fetches the URL right away, besides the regular interval.",
+          "da": "Henter URL'en med det samme, ud over det faste interval."
+        },
+        "args": [
+          {
+            "type": "device",
+            "name": "device",
+            "filter": "driver_id=json"
+          }
+        ],
+        "id": "refresh"
+      }
+    ]
+  },
+  "drivers": [
+    {
+      "name": {
+        "en": "JSON URL",
+        "da": "JSON-URL"
+      },
+      "class": "sensor",
+      "capabilities": [],
+      "platforms": [
+        "local"
+      ],
+      "connectivity": [
+        "lan",
+        "cloud"
+      ],
+      "images": {
+        "small": "/drivers/json/assets/images/small.png",
+        "large": "/drivers/json/assets/images/large.png",
+        "xlarge": "/drivers/json/assets/images/xlarge.png"
+      },
+      "pair": [
+        {
+          "id": "url"
+        }
+      ],
+      "repair": [
+        {
+          "id": "url"
+        }
+      ],
+      "settings": [
+        {
+          "type": "group",
+          "label": {
+            "en": "Source",
+            "da": "Kilde"
+          },
+          "children": [
+            {
+              "id": "url",
+              "type": "text",
+              "label": {
+                "en": "URL",
+                "da": "URL"
+              },
+              "hint": {
+                "en": "The address that answers with JSON.",
+                "da": "Adressen, der svarer med JSON."
+              },
+              "value": ""
+            },
+            {
+              "id": "headers",
+              "type": "textarea",
+              "label": {
+                "en": "Request headers",
+                "da": "Request-headere"
+              },
+              "hint": {
+                "en": "Optional. One per line as Name: value, e.g. Authorization: Bearer abc123",
+                "da": "Valgfrit. Én pr. linje som Navn: værdi, fx Authorization: Bearer abc123"
+              },
+              "value": ""
+            },
+            {
+              "id": "interval",
+              "type": "number",
+              "label": {
+                "en": "Fetch every",
+                "da": "Hent hvert"
+              },
+              "units": {
+                "en": "seconds",
+                "da": "sekunder"
+              },
+              "value": 60,
+              "min": 5,
+              "max": 86400,
+              "step": 1
+            }
+          ]
+        },
+        {
+          "type": "group",
+          "label": {
+            "en": "Values",
+            "da": "Værdier"
+          },
+          "children": [
+            {
+              "id": "fields",
+              "type": "textarea",
+              "label": {
+                "en": "Values to show",
+                "da": "Viste værdier"
+              },
+              "hint": {
+                "en": "One path per line, e.g. cpu.usage_percent. To set the name and unit yourself: path | Name | unit. Easier: choose \"Repair\" on the device to tick values from a list.",
+                "da": "Én sti pr. linje, fx cpu.usage_percent. Navn og enhed sætter du selv sådan: sti | Navn | enhed. Nemmere: vælg \"Reparér\" på enheden for at sætte flueben i en liste."
+              },
+              "value": ""
+            }
+          ]
+        }
+      ],
+      "id": "json"
+    }
+  ],
+  "capabilities": {
+    "json_boolean": {
+      "type": "boolean",
+      "title": {
+        "en": "Yes/no",
+        "da": "Ja/nej"
+      },
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "insightsTitleTrue": {
+        "en": "Turned true",
+        "da": "Blev sand"
+      },
+      "insightsTitleFalse": {
+        "en": "Turned false",
+        "da": "Blev falsk"
+      },
+      "uiComponent": "sensor",
+      "icon": "/assets/capability-boolean.svg"
+    },
+    "json_number": {
+      "type": "number",
+      "title": {
+        "en": "Number",
+        "da": "Tal"
+      },
+      "getable": true,
+      "setable": false,
+      "insights": true,
+      "uiComponent": "sensor",
+      "icon": "/assets/capability-number.svg"
+    },
+    "json_text": {
+      "type": "string",
+      "title": {
+        "en": "Text",
+        "da": "Tekst"
+      },
+      "getable": true,
+      "setable": false,
+      "insights": false,
+      "uiComponent": "sensor",
+      "icon": "/assets/capability-text.svg"
+    }
+  }
+}

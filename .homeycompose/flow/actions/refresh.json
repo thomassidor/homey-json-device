@@ -1,0 +1,7 @@
+{
+  "title": { "en": "Fetch now", "da": "Hent nu" },
+  "hint": { "en": "Fetches the URL right away, besides the regular interval.", "da": "Henter URL'en med det samme, ud over det faste interval." },
+  "args": [
+    { "type": "device", "name": "device", "filter": "driver_id=json" }
+  ]
+}

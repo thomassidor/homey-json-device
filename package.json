@@ -1,0 +1,26 @@
+{
+  "name": "com.thomassidor.jsondevice",
+  "version": "1.0.0",
+  "description": "Homey app: turn JSON from a URL into a device",
+  "main": "app.js",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "images": "node scripts/images.mjs",
+    "validate": "homey app validate --level publish"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "devDependencies": {
+    "@types/homey": "npm:homey-apps-sdk-v3-types@^1.8.4",
+    "@types/node": "^22.20.5",
+    "homey": "^4.6.4",
+    "sharp": "^0.35.5",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.1"
+  }
+}

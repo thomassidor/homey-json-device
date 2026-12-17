@@ -1,0 +1,8 @@
+test/
+scripts/
+README.md
+*.ts
+!*.d.ts
+vitest.config.ts
+
+LICENSE
