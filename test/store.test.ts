@@ -75,8 +75,15 @@ describe('1.5 and 1.6 icons', () => {
       expect(svg, `${path}: gradient`).not.toMatch(/Gradient|<image|<filter/);
       // No background shape: nothing covering the canvas
       expect(svg, `${path}: background`).not.toMatch(/<rect[^>]*width="960"/);
-      // Root draws strokes with no fill; small filled dots are fine, a filled outline is not
-      expect(svg, path).toMatch(/<svg[^>]*fill="none"/);
+      // Homey drops presentation attributes on the root <svg> (an open arc styled there
+      // rendered as a filled half-disc on a real Homey): style goes on a <g> or the shape.
+      const root = svg.match(/<svg[^>]*>/)![0];
+      expect(root, `${path}: style on the root <svg>`).not.toMatch(/\s(fill|stroke[\w-]*)=/);
+      expect(svg, `${path}: no unfilled group`).toMatch(/<g[^>]*fill="none"/);
+      // A zero-length path ("M480 480L480 480") renders as nothing there: draw dots as circles.
+      for (const [, x, y] of svg.matchAll(/M(\d+) (\d+)L\1 \2(?!\d)/g)) {
+        throw new Error(`${path}: zero-length path at ${x},${y}`);
+      }
     }
   });
 

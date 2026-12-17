@@ -1,7 +1,12 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" fill="none" stroke="#000" stroke-width="48" stroke-linecap="round" stroke-linejoin="round">
-  <!-- JSON URL device: a gauge between JSON's curly braces: values read from JSON. Line art, drawn to read at 24 px. -->
-  <path d="M176 150C100 150 100 229 100 277L100 393C100 456 75 480 37 480C75 480 100 504 100 567L100 683C100 731 100 810 176 810M784 150C860 150 860 229 860 277L860 393C860 456 885 480 923 480C885 480 860 504 860 567L860 683C860 731 860 810 784 810" stroke-width="54"/>
-  <path d="M254 672A240 240 0 1 1 706 672"/>
-  <path d="M480 590L596 462"/>
-  <path d="M480 590L480 590" stroke-width="96"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" width="960" height="960">
+  <title>JSON URL</title>
+  <desc>A gauge between curly braces: a value read from JSON.</desc>
+  <!-- Homey ignores presentation attributes on the root <svg> and draws nothing for a
+       zero-length path: style lives on the <g>, and dots are circles. -->
+  <g fill="none" stroke="#000" stroke-width="48" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M176 150C100 150 100 229 100 277L100 393C100 456 75 480 37 480C75 480 100 504 100 567L100 683C100 731 100 810 176 810M784 150C860 150 860 229 860 277L860 393C860 456 885 480 923 480C885 480 860 504 860 567L860 683C860 731 860 810 784 810" stroke-width="54"/>
+    <path d="M254 672A240 240 0 1 1 706 672"/>
+    <path d="M480 590L596 462"/>
+    <circle cx="480" cy="590" r="48" fill="#000" stroke="none"/>
+  </g>
 </svg>

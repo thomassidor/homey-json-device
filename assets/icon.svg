@@ -1,6 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" fill="none" stroke="#000" stroke-width="60" stroke-linecap="round" stroke-linejoin="round">
-  <!-- JSON Device: a pair of curly braces around a value. Line art, drawn to read at 24 px. -->
-  <path d="M330 110C250 110 222 146 222 222L222 380C222 438 196 470 120 480C196 490 222 522 222 580L222 738C222 814 250 850 330 850"/>
-  <path d="M630 110C710 110 738 146 738 222L738 380C738 438 764 470 840 480C764 490 738 522 738 580L738 738C738 814 710 850 630 850"/>
-  <path d="M378 480L378 480M480 480L480 480M582 480L582 480" stroke-width="64"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 960" width="960" height="960">
+  <title>JSON Device</title>
+  <desc>Curly braces around three dots.</desc>
+  <!-- Homey ignores presentation attributes on the root <svg> and draws nothing for a
+       zero-length path: style lives on the <g>, and dots are circles. -->
+  <g fill="none" stroke="#000" stroke-width="60" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M330 110C250 110 222 146 222 222L222 380C222 438 196 470 120 480C196 490 222 522 222 580L222 738C222 814 250 850 330 850"/>
+    <path d="M630 110C710 110 738 146 738 222L738 380C738 438 764 470 840 480C764 490 738 522 738 580L738 738C738 814 710 850 630 850"/>
+    <circle cx="378" cy="480" r="32" fill="#000" stroke="none"/>
+    <circle cx="480" cy="480" r="32" fill="#000" stroke="none"/>
+    <circle cx="582" cy="480" r="32" fill="#000" stroke="none"/>
+  </g>
 </svg>

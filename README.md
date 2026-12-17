@@ -72,4 +72,4 @@ npm run images         # scripts/images.mjs → assets/images, drivers/json/asse
 npm run icons          # scripts/render-icons.mjs → artwork/renders/icons.png: both icons as Homey draws them, 24 px to 144 px
 ```
 
-Look at the 24 px row before you ship an icon redraw. An app installed with the CLI shows no icons in Homey; they come from Athom's CDN once the app is published.
+Look at the 24 px row before you ship an icon redraw, then check the real thing: an app installed with `homey app install` shows its icons on the Homey. Homey's renderer is stricter than a browser: it ignores `fill`, `stroke` and the like on the root `<svg>`, so put them on a `<g>`, and it draws nothing for a zero-length path, so draw dots as circles. The test checks both.
