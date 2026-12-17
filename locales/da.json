@@ -4,7 +4,11 @@
     "network": "Kunne ikke nå URL'en (__detail__)",
     "http": "URL'en svarede med HTTP __detail__",
     "too_large": "Svaret er for stort (__detail__); grænsen er 2 MB",
-    "not_json": "URL'en svarede ikke med JSON: __detail__"
+    "not_json": "URL'en svarede ikke med JSON: __detail__",
+    "bad_url": "Indtast en hel URL, der starter med http:// eller https://",
+    "bad_scheme": "Kun http://- og https://-URL'er virker",
+    "header_form": "Headeren \"__line__\" skal have formen Navn: værdi",
+    "header_name": "\"__name__\" er ikke et gyldigt headernavn"
   },
   "pair": {
     "window_title": "Tilføj JSON-enhed",

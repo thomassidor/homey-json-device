@@ -92,7 +92,7 @@ describe('JsonDevice', () => {
     await d.refresh();
     expect(d.caps).toEqual(['json_number.a', 'json_text.b']);
     expect(d.capValues['json_number.a']).toBeNull();
-    expect(triggers.field_changed.at(-1)).toEqual({ tokens: { field: 'A', value: '', number: 0 }, state: { path: 'a' } });
+    expect(triggers.field_changed.at(-1)).toEqual({ tokens: { field: 'A', value: '', number: null }, state: { path: 'a' } });
   });
 
   it('warns and triggers once while the URL fails, and clears the warning on recovery', async () => {
@@ -131,5 +131,71 @@ describe('JsonDevice', () => {
     await d.onInit();
     await Promise.all([d.refresh(), d.refresh(), d.refresh()]);
     expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('gives text that is not a number no number token, and 0 if Homey refuses that', async () => {
+    body = { s: 'a' };
+    const { d, triggers } = makeDevice('s');
+    await d.onInit();
+    await d.refresh();
+    body = { s: 'b' };
+    await d.refresh();
+    expect(triggers.field_changed.at(-1)!.tokens).toEqual({ field: 'S', value: 'b', number: null });
+
+    const sent: any[] = [];
+    d.homey.flow.getDeviceTriggerCard = () => ({
+      trigger: async (_d: unknown, tokens: any) => {
+        if (tokens.number === null) throw new Error('Invalid token type');
+        sent.push(tokens);
+      },
+    });
+    body = { s: 'c' };
+    await d.refresh();
+    await new Promise((r) => setTimeout(r, 0));
+    expect(sent).toEqual([{ field: 'S', value: 'c', number: 0 }]);
+    expect(d.error).not.toHaveBeenCalled();
+  });
+
+  it('keeps the capabilities of a device from before sub-ids were stored', async () => {
+    const p1 = 'services.homeassistant.containers.0.memory_usage_percent';
+    const p2 = 'services.homeassistant.containers.0.memory_usage_bytes';
+    body = { services: { homeassistant: { containers: [{ memory_usage_percent: 5, memory_usage_bytes: 9 }] } } };
+    const { d } = makeDevice(`${p1}\n${p2}`);
+    const legacy = ['json_number.services_homeassistant_containers_0_memory_usage', 'json_number.services_homeassistant_containers_0_memory_usage_2'];
+    d.store = { types: { [p1]: 'number', [p2]: 'number' } };
+    d.caps = [...legacy];
+    await d.onInit();
+    await d.refresh();
+    expect(d.caps).toEqual(legacy);
+    expect(d.capValues[legacy[1]]).toBe(9);
+
+    // Taking out the first one leaves the second on its own capability.
+    d.settings.fields = p2;
+    await d.reconfigure();
+    await d.refresh();
+    expect(d.caps).toEqual([legacy[1]]);
+    expect(d.capValues[legacy[1]]).toBe(9);
+    expect(Object.keys(d.store.subs)).toEqual([p2]);
+  });
+
+  it('follows a list item by name when the list changes order', async () => {
+    body = { containers: [{ name: 'web', cpu: 1 }, { name: 'db', cpu: 50 }] };
+    const { d, triggers } = makeDevice('containers[name=db].cpu');
+    await d.onInit();
+    await d.refresh();
+    expect(d.capValues).toEqual({ 'json_number.containers_name_db_cpu': 50 });
+    body = { containers: [{ name: 'db', cpu: 50 }, { name: 'web', cpu: 1 }] };
+    await d.refresh();
+    expect(d.capValues).toEqual({ 'json_number.containers_name_db_cpu': 50 });
+    expect(triggers.field_changed).toEqual([]);
+    expect(d.valueOf('containers[name=db].cpu')).toBe(50);
+  });
+
+  it('rejects a bad URL or header in the settings in the user\'s language', async () => {
+    const { d } = makeDevice('a');
+    await expect(d.onSettings({ oldSettings: {}, newSettings: { ...d.settings, url: 'ftp://x' }, changedKeys: ['url'] }))
+      .rejects.toThrow('errors.bad_scheme');
+    await expect(d.onSettings({ oldSettings: {}, newSettings: { ...d.settings, headers: 'nope' }, changedKeys: ['headers'] }))
+      .rejects.toThrow('errors.header_form');
   });
 });

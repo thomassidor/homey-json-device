@@ -1,9 +1,9 @@
 import { randomUUID } from 'crypto';
 import Homey from 'homey';
-import { FetchError, fetchJson } from '../../lib/fetch-json';
+import { errorText, fetchJson } from '../../lib/fetch-json';
 import {
-  checkUrl, coerce, describe, describeAll, deviceFields, FieldSpec, flatten, formatFields, learnTypes, parseFields, parseHeaders,
-  preview, Scalar,
+  assignSubs, checkUrl, coerce, describe, describeAll, deviceFields, FieldSpec, flatten, formatFields, learnTypes, parseFields,
+  parseHeaders, preview, Scalar,
 } from '../../lib/fields';
 import type { JsonDevice, JsonSettings } from './device';
 
@@ -50,7 +50,13 @@ class JsonDriver extends Homey.Driver {
         throw new Error(this.errorText(err as Error));
       }
       values = flatten(doc);
-      const found = describeAll(doc);
+      let found = describeAll(doc);
+      if (device) {
+        // A value the device already shows by list position stays listed that way, so it stays ticked
+        // and keeps its capability; picking it by name instead would start a new one.
+        const current = new Set(parseFields(String(device.getSetting('fields') ?? '')).map((f) => f.path));
+        found = found.map((f) => (current.has(f.index) && !current.has(f.path) ? { ...f, path: f.index } : f));
+      }
       titles = new Map(found.map((f) => [f.path, f.title]));
       if (!found.length) throw new Error(this.homey.__('pair.no_fields'));
       return {
@@ -83,12 +89,13 @@ class JsonDriver extends Homey.Driver {
       }
 
       const types = learnTypes(specs, {}, values) ?? {};
-      const fields = deviceFields(specs, types, values);
+      const subs = assignSubs(specs, types, {}) ?? {};
+      const fields = deviceFields(specs, types, values, subs);
       return {
         name: (input.name ?? '').trim() || new URL(url).hostname,
         data: { id: randomUUID() },
         settings,
-        store: { types },
+        store: { types, subs },
         capabilities: fields.map((f) => f.capability),
         capabilitiesOptions: Object.fromEntries(fields.map((f) => [
           f.capability,
@@ -107,8 +114,7 @@ class JsonDriver extends Homey.Driver {
   }
 
   private errorText(err: Error): string {
-    if (err instanceof FetchError) return this.homey.__(`errors.${err.code}`, { detail: err.detail });
-    return err.message;
+    return errorText((k, t) => this.homey.__(k, t), err);
   }
 
   // ---------------------------------------------------------------- flow

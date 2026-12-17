@@ -4,7 +4,11 @@
     "network": "Could not reach the URL (__detail__)",
     "http": "The URL answered with HTTP __detail__",
     "too_large": "The response is too large (__detail__); the limit is 2 MB",
-    "not_json": "The URL did not answer with JSON: __detail__"
+    "not_json": "The URL did not answer with JSON: __detail__",
+    "bad_url": "Enter a full URL, starting with http:// or https://",
+    "bad_scheme": "Only http:// and https:// URLs work",
+    "header_form": "The header \"__line__\" needs the form Name: value",
+    "header_name": "\"__name__\" is not a valid header name"
   },
   "pair": {
     "window_title": "Add JSON device",

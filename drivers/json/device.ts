@@ -1,8 +1,8 @@
 import Homey from 'homey';
-import { FetchError, fetchJson } from '../../lib/fetch-json';
+import { errorText, fetchJson } from '../../lib/fetch-json';
 import {
-  CAPABILITY_PREFIX, coerce, DeviceField, deviceFields, FieldType, flatten, learnTypes, parseFields,
-  parseHeaders, checkUrl, preview, Scalar,
+  assignSubs, CAPABILITY_PREFIX, coerce, DeviceField, deviceFields, FieldType, flatten, learnTypes, legacySubs,
+  lookup, parseFields, parseHeaders, checkUrl, preview, Scalar,
 } from '../../lib/fields';
 
 export interface JsonSettings {
@@ -27,7 +27,11 @@ export class JsonDevice extends Homey.Device {
   fields: DeviceField[] = [];
 
   async onInit(): Promise<void> {
-    this.fields = deviceFields(this.specs(), this.types(), this.values);
+    // Devices from before capability sub-ids were stored: keep the ones they have.
+    if (this.getStoreValue('subs') === null) {
+      await this.setStoreValue('subs', legacySubs(this.specs(), this.types())).catch(this.error);
+    }
+    this.fields = deviceFields(this.specs(), this.types(), this.values, this.subs());
     await this.syncCapabilities().catch(this.error);
     for (const f of this.fields) {
       if (this.hasCapability(f.capability)) this.last.set(f.path, this.getCapabilityValue(f.capability) as Scalar);
@@ -52,8 +56,12 @@ export class JsonDevice extends Homey.Device {
     changedKeys: string[];
   }): Promise<string | void> {
     const s = newSettings as unknown as JsonSettings;
-    if (changedKeys.includes('url')) checkUrl(s.url);
-    if (changedKeys.includes('headers')) parseHeaders(s.headers);
+    try {
+      if (changedKeys.includes('url')) checkUrl(s.url);
+      if (changedKeys.includes('headers')) parseHeaders(s.headers);
+    } catch (err) {
+      throw new Error(this.errorText(err as Error));
+    }
     // Settings are stored once this returns: apply them right after.
     this.homey.setTimeout(() => {
       if (changedKeys.includes('fields')) this.forgetUnusedTypes().catch(this.error);
@@ -105,12 +113,14 @@ export class JsonDevice extends Homey.Device {
     const specs = this.specs();
     const learned = learnTypes(specs, this.types(), this.values);
     if (learned) await this.setStoreValue('types', learned);
-    this.fields = deviceFields(specs, this.types(), this.values);
+    const subs = assignSubs(specs, this.types(), this.subs());
+    if (subs) await this.setStoreValue('subs', subs);
+    this.fields = deviceFields(specs, this.types(), this.values, this.subs());
     await this.syncCapabilities();
 
     const changed: Array<{ field: DeviceField; value: Scalar }> = [];
     for (const f of this.fields) {
-      const value = coerce(this.values.get(f.path), f.type);
+      const value = coerce(lookup(this.values, f.path), f.type);
       if (this.getCapabilityValue(f.capability) !== value) {
         await this.setCapabilityValue(f.capability, value).catch((e) => this.error(f.capability, e.message));
       }
@@ -125,12 +135,14 @@ export class JsonDevice extends Homey.Device {
 
     const trigger = this.homey.flow.getDeviceTriggerCard('field_changed');
     for (const { field, value } of changed) {
-      const tokens = {
-        field: field.title,
-        value: value === null ? '' : String(value),
-        number: typeof value === 'number' ? value : (coerce(value, 'number') as number | null) ?? 0,
-      };
-      trigger.trigger(this, tokens, { path: field.path }).catch(this.error);
+      // No number for text that isn't one, rather than a 0 that looks real.
+      const number = typeof value === 'number' ? value : (coerce(value, 'number') as number | null);
+      const tokens = { field: field.title, value: value === null ? '' : String(value), number };
+      const state = { path: field.path };
+      trigger.trigger(this, tokens, state)
+        // In case Homey insists on a number: the Flow should still run.
+        .catch((err) => (number === null ? trigger.trigger(this, { ...tokens, number: 0 }, state) : Promise.reject(err)))
+        .catch(this.error);
     }
   }
 
@@ -144,8 +156,7 @@ export class JsonDevice extends Homey.Device {
   }
 
   errorText(err: Error): string {
-    if (err instanceof FetchError) return this.homey.__(`errors.${err.code}`, { detail: err.detail });
-    return err.message;
+    return errorText((k, t) => this.homey.__(k, t), err);
   }
 
   get lastFetchFailed(): boolean {
@@ -158,16 +169,22 @@ export class JsonDevice extends Homey.Device {
     return parseFields(String(this.getSetting('fields') ?? ''));
   }
 
+  private subs(): Record<string, string> {
+    return (this.getStoreValue('subs') as Record<string, string> | null) ?? {};
+  }
+
   private types(): Record<string, FieldType> {
     return (this.getStoreValue('types') as Record<string, FieldType> | null) ?? {};
   }
 
-  /** Drops remembered types of paths no longer in the Fields setting, so re-adding one relearns it. */
+  /** Drops the type and sub-id of paths no longer in the Fields setting, so re-adding one starts afresh. */
   private async forgetUnusedTypes(): Promise<void> {
     const keep = new Set(this.specs().map((s) => s.path));
-    const types = this.types();
-    const next = Object.fromEntries(Object.entries(types).filter(([p]) => keep.has(p)));
-    if (Object.keys(next).length !== Object.keys(types).length) await this.setStoreValue('types', next);
+    for (const key of ['types', 'subs']) {
+      const all = (this.getStoreValue(key) as Record<string, unknown> | null) ?? {};
+      const next = Object.fromEntries(Object.entries(all).filter(([p]) => keep.has(p)));
+      if (Object.keys(next).length !== Object.keys(all).length) await this.setStoreValue(key, next);
+    }
   }
 
   /** Adds, removes and labels capabilities to match `this.fields`. */
@@ -196,7 +213,7 @@ export class JsonDevice extends Homey.Device {
   valueOf(path: string): Scalar {
     const f = this.fields.find((x) => x.path === path);
     if (f && this.hasCapability(f.capability)) return this.getCapabilityValue(f.capability) as Scalar;
-    return this.values.get(path) ?? null;
+    return lookup(this.values, path) ?? null;
   }
 
   describeValue(path: string): string {

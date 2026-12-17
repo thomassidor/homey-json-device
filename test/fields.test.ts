@@ -2,10 +2,10 @@ import { readFileSync } from 'fs';
 import { join } from 'path';
 import { describe as group, expect, it } from 'vitest';
 import {
-  coerce, describe, describeAll, deviceFields, flatten, formatFields, learnTypes, parseFields, parseHeaders,
-  slug, checkUrl,
+  assignSubs, coerce, describe, describeAll, deviceFields, flatten, formatFields, idKey, InputError, learnTypes,
+  legacySubs, lookup, newSub, parseFields, parseHeaders, resolvePath, slug, splitPath, checkUrl,
 } from '../lib/fields';
-import { FetchError, fetchJson, MAX_BYTES } from '../lib/fetch-json';
+import { errorText, FetchError, fetchJson, MAX_BYTES } from '../lib/fetch-json';
 
 const server = {
   cpu: { usage_percent: 3.4, iowait_percent: 0.1, steal_percent: 0 },
@@ -102,7 +102,8 @@ group('deviceFields', () => {
   it('keeps sub-ids unique and remembers types through nulls', () => {
     const specs = parseFields('a.b\na_b');
     const f = deviceFields(specs, { 'a.b': 'number' }, flatten({ 'a.b': null, a: { b: null }, a_b: true }));
-    expect(f.map((x) => x.capability)).toEqual(['json_number.a_b', 'json_boolean.a_b_2']);
+    expect(f.map((x) => x.capability)).toEqual(['json_number.a_b', `json_boolean.${newSub('a_b', new Set(['a_b']))}`]);
+    expect(f[1].capability).toMatch(/^json_boolean\.a_b_[0-9a-z]{7}$/);
   });
 
   it('learns types only for new paths with a value', () => {
@@ -131,22 +132,126 @@ group('helpers', () => {
     expect(slug('...')).toBe('field');
   });
 
-  it('parses headers and rejects malformed ones', () => {
+  it('parses headers and rejects malformed ones with a translatable code', () => {
     expect(parseHeaders('Authorization: Bearer a:b\n\nX-Key:1')).toEqual({ Authorization: 'Bearer a:b', 'X-Key': '1' });
-    expect(() => parseHeaders('nonsense')).toThrow();
-    expect(() => parseHeaders('Bad Name: x')).toThrow();
+    expect(() => parseHeaders('nonsense')).toThrow(InputError);
+    expect(() => parseHeaders('nonsense')).toThrow(expect.objectContaining({ code: 'header_form', params: { line: 'nonsense' } }));
+    expect(() => parseHeaders('Bad Name: x')).toThrow(expect.objectContaining({ code: 'header_name', params: { name: 'Bad Name' } }));
   });
 
   it('accepts only http(s) URLs', () => {
     expect(checkUrl(' https://x.dk/a ').hostname).toBe('x.dk');
-    expect(() => checkUrl('ftp://x')).toThrow();
-    expect(() => checkUrl('x.dk')).toThrow();
+    expect(() => checkUrl('ftp://x')).toThrow(expect.objectContaining({ code: 'bad_scheme' }));
+    expect(() => checkUrl('x.dk')).toThrow(expect.objectContaining({ code: 'bad_url' }));
+  });
+
+  it('has every input error in both locales', () => {
+    for (const lang of ['en', 'da']) {
+      const loc = JSON.parse(readFileSync(join(__dirname, '..', 'locales', `${lang}.json`), 'utf8'));
+      for (const code of ['bad_url', 'bad_scheme', 'header_form', 'header_name']) expect(loc.errors[code], `${lang} ${code}`).toBeTypeOf('string');
+      expect(loc.errors.header_form).toContain('__line__');
+      expect(loc.errors.header_name).toContain('__name__');
+    }
   });
 
   it('offers the user example without anything unexpected', () => {
     const found = describeAll(server);
     expect(found.every((f) => f.type !== null)).toBe(true);
     expect(found.find((f) => f.path === 'disk.inodes_used_percent')).toMatchObject({ title: 'Disk inodes used', units: '%' });
+  });
+});
+
+group('capability sub-ids', () => {
+  const long1 = 'services.homeassistant.containers.0.memory_usage_percent';
+  const long2 = 'services.homeassistant.containers.0.memory_usage_bytes';
+
+  it('gives long paths that share a start different sub-ids that depend only on the path', () => {
+    const a = newSub(long1, new Set());
+    const b = newSub(long2, new Set());
+    expect(a).not.toBe(b);
+    expect(a.length).toBeLessThanOrEqual(48);
+    expect(newSub(long2, new Set([a]))).toBe(b);
+    expect(newSub('cpu.usage_percent', new Set())).toBe('cpu_usage_percent');
+  });
+
+  it('keeps a path on its capability when another one is taken out', () => {
+    const types = { [long1]: 'number', [long2]: 'number' } as const;
+    const subs = assignSubs(parseFields(`${long1}\n${long2}`), types, {})!;
+    const before = deviceFields(parseFields(`${long1}\n${long2}`), types, new Map(), subs);
+    const { [long1]: _, ...rest } = subs;
+    const after = deviceFields(parseFields(long2), types, new Map(), rest);
+    expect(after[0].capability).toBe(before[1].capability);
+    expect(assignSubs(parseFields(long2), types, rest)).toBeNull();
+  });
+
+  it('works out the sub-ids older devices got, so they keep their capabilities', () => {
+    const types = { [long1]: 'number', [long2]: 'number', 'a.b': 'number' } as const;
+    expect(legacySubs(parseFields(`${long1}\nunknown\n${long2}\na.b`), types)).toEqual({
+      [long1]: 'services_homeassistant_containers_0_memory_usage',
+      [long2]: 'services_homeassistant_containers_0_memory_usage_2',
+      'a.b': 'a_b',
+    });
+  });
+
+  it('does not give a path without a type a sub-id yet', () => {
+    expect(assignSubs(parseFields('a\nb'), { a: 'number' }, {})).toEqual({ a: 'a' });
+  });
+});
+
+group('list items by key', () => {
+  const doc = {
+    containers: [
+      { name: 'web', cpu_percent: 2, up: true },
+      { name: 'db.local', cpu_percent: 5, up: false },
+    ],
+    readings: [{ t: 1, v: 20 }, { t: 2, v: 21 }],
+  };
+
+  it('offers items of a list with unique names by name, others by position', () => {
+    const found = describeAll(doc);
+    expect(found.map((f) => f.path)).toEqual([
+      'containers[name=web].name', 'containers[name=web].cpu_percent', 'containers[name=web].up',
+      'containers[name=db.local].name', 'containers[name=db.local].cpu_percent', 'containers[name=db.local].up',
+      'readings.0.t', 'readings.0.v', 'readings.1.t', 'readings.1.v',
+    ]);
+    expect(found[1]).toMatchObject({ index: 'containers.0.cpu_percent', title: 'Web CPU', units: '%' });
+    expect(found[4]).toMatchObject({ title: 'db.local CPU' });
+  });
+
+  it('picks the key that names items uniquely and fits a selector', () => {
+    expect(idKey([{ id: 1, name: 'a' }, { id: 2, name: 'a' }])).toBe('id');
+    expect(idKey([{ name: 'a|b' }])).toBeNull();
+    expect(idKey([{ name: 'a' }, 3])).toBeNull();
+    expect(idKey([{ name: ' a' }])).toBeNull();
+    expect(idKey([])).toBeNull();
+  });
+
+  it('follows an item when the list changes order, and gives nothing when it is gone', () => {
+    const v1 = flatten(doc);
+    const v2 = flatten({ containers: [doc.containers[1], doc.containers[0]] });
+    expect(lookup(v1, 'containers[name=web].cpu_percent')).toBe(2);
+    expect(lookup(v2, 'containers[name=web].cpu_percent')).toBe(2);
+    expect(resolvePath(v2, 'containers[name=db.local].up')).toBe('containers.0.up');
+    expect(lookup(flatten({ containers: [] }), 'containers[name=web].cpu_percent')).toBeUndefined();
+    expect(lookup(v1, 'readings.1.v')).toBe(21);
+  });
+
+  it('handles nested lists, a list at the top and numeric ids', () => {
+    const nested = { hosts: [{ id: 7, disks: [{ name: 'sda', used_percent: 40 }] }] };
+    const path = describeAll(nested).find((f) => f.index === 'hosts.0.disks.0.used_percent')!.path;
+    expect(path).toBe('hosts[id=7].disks[name=sda].used_percent');
+    expect(lookup(flatten(nested), path)).toBe(40);
+    expect(describeAll([{ name: 'a', v: 1 }])[1].path).toBe('[name=a].v');
+    expect(lookup(flatten([{ name: 'a', v: 1 }]), '[name=a].v')).toBe(1);
+  });
+
+  it('splits selector paths into keys for titles, and survives the Fields setting', () => {
+    expect(splitPath('containers[name=db.local].cpu_percent')).toEqual(['containers', 'db.local', 'cpu_percent']);
+    expect(describe('containers[name=web].cpu_percent')).toEqual({ title: 'Web CPU', units: '%' });
+    const specs = parseFields(formatFields([{ path: 'containers[name=web].up', title: 'Web up' }]));
+    expect(specs).toEqual([{ path: 'containers[name=web].up', title: 'Web up' }]);
+    expect(deviceFields(specs, {}, flatten(doc))[0]).toMatchObject({ type: 'boolean', capability: 'json_boolean.containers_name_web_up' });
+    expect(learnTypes(specs, {}, flatten(doc))).toEqual({ 'containers[name=web].up': 'boolean' });
   });
 });
 
@@ -176,6 +281,34 @@ group('fetchJson', () => {
     const spy = (async (_u: string, init: RequestInit) => { seen = new Headers(init.headers); return new Response('[]'); }) as unknown as typeof fetch;
     await fetchJson('http://x', { Authorization: 'Bearer t' }, spy);
     expect(seen?.get('authorization')).toBe('Bearer t');
+  });
+
+  it('sends a login in the URL as Basic auth, and not in the URL', async () => {
+    const calls: Array<{ url: string; auth: string | null }> = [];
+    const spy = (async (url: string, init: RequestInit) => {
+      calls.push({ url, auth: new Headers(init.headers).get('authorization') });
+      return new Response('{}');
+    }) as unknown as typeof fetch;
+    await fetchJson('http://us%40r:p%C3%A6ss@nas.local:8080/api?x=1', {}, spy);
+    expect(calls[0].url).toBe('http://nas.local:8080/api?x=1');
+    expect(Buffer.from(calls[0].auth!.replace(/^Basic /, ''), 'base64').toString('utf8')).toBe('us@r:pæss');
+    await fetchJson('http://u:p@nas.local/', { authorization: 'Bearer mine' }, spy);
+    expect(calls[1]).toEqual({ url: 'http://nas.local/', auth: 'Bearer mine' });
+  });
+
+  it('reports timeouts and a declared size over the limit', async () => {
+    const slow = (async () => { throw Object.assign(new Error('t'), { name: 'TimeoutError' }); }) as unknown as typeof fetch;
+    await expect(fetchJson('http://x', {}, slow)).rejects.toMatchObject({ code: 'timeout', detail: '15 s' });
+    const big = respond('{}', { headers: { 'content-length': String(MAX_BYTES + 1) } });
+    await expect(fetchJson('http://x', {}, big)).rejects.toMatchObject({ code: 'too_large' });
+    await expect(fetchJson('http://x', {}, respond(''))).rejects.toMatchObject({ code: 'not_json', detail: 'empty response' });
+  });
+
+  it('turns fetch and settings errors into translated text', () => {
+    const __ = (k: string, t?: Record<string, string>) => `${k}:${JSON.stringify(t)}`;
+    expect(errorText(__, new FetchError('http', '503'))).toBe('errors.http:{"detail":"503"}');
+    expect(errorText(__, new InputError('header_name', 'x', { name: 'A B' }))).toBe('errors.header_name:{"name":"A B"}');
+    expect(errorText(__, new Error('plain'))).toBe('plain');
   });
 });
 

@@ -17,6 +17,7 @@ export interface FieldSpec {
 /** A leaf found in a document, as offered in pairing. */
 export interface FoundField {
   path: string;
+  index: string;
   type: FieldType | null;
   value: Scalar;
   title: string;
@@ -41,11 +42,38 @@ export const CAPABILITY_PREFIX: Record<FieldType, string> = {
 const MAX_DEPTH = 12;
 const MAX_LEAVES = 2000;
 
-/** A scalar leaf: its dotted path, the keys that lead to it, and its value. */
+/**
+ * A scalar leaf: its dotted path, the keys that lead to it, and its value. `pick` is the
+ * path to offer in pairing: like `path`, but an item of a list whose items all have a
+ * unique name or id is picked by it ("containers[name=web].cpu" instead of
+ * "containers.0.cpu"), so it stays the same item when the list changes order.
+ */
 export interface Leaf {
   path: string;
   keys: string[];
   value: Scalar;
+  pick: string;
+  pickKeys: string[];
+}
+
+/** Keys that name the items of a list, most telling first. */
+const ID_KEYS = ['name', 'id', 'key', 'slug', 'uuid', 'hostname', 'host', 'title', 'label'];
+
+/** The key every item of `list` has a unique, simple value for, if any. */
+export function idKey(list: unknown[]): string | null {
+  if (!list.length || !list.every((x) => x !== null && typeof x === 'object' && !Array.isArray(x))) return null;
+  const items = list as Array<Record<string, unknown>>;
+  for (const k of ID_KEYS) {
+    const vals = items.map((o) => o[k]);
+    if (!vals.every((v) => (typeof v === 'string' || typeof v === 'number') && isSelectorValue(String(v)))) continue;
+    if (new Set(vals.map(String)).size === vals.length) return k;
+  }
+  return null;
+}
+
+/** A value that fits in "[key=value]" and survives a line of the Fields setting. */
+function isSelectorValue(v: string): boolean {
+  return v !== '' && v.length <= 60 && v.trim() === v && !/[[\]|\r\n]/.test(v);
 }
 
 /**
@@ -56,27 +84,93 @@ export interface Leaf {
 export function leaves(doc: unknown): Leaf[] {
   const out: Leaf[] = [];
   const seen = new Set<string>();
-  const walk = (v: unknown, keys: string[]): void => {
+  const walk = (v: unknown, keys: string[], pick: string[], pickKeys: string[]): void => {
     if (out.length >= MAX_LEAVES) return;
     if (v !== null && typeof v === 'object') {
       if (keys.length >= MAX_DEPTH) return;
-      const entries = Array.isArray(v) ? v.map((x, i) => [String(i), x] as const) : Object.entries(v);
-      for (const [k, child] of entries) walk(child, [...keys, k]);
+      if (Array.isArray(v)) {
+        const id = idKey(v);
+        v.forEach((child, i) => {
+          if (!id) {
+            walk(child, [...keys, String(i)], [...pick, String(i)], [...pickKeys, String(i)]);
+            return;
+          }
+          const name = String((child as Record<string, unknown>)[id]);
+          const sel = `[${id}=${name}]`;
+          const nextPick = pick.length ? [...pick.slice(0, -1), pick[pick.length - 1] + sel] : [sel];
+          walk(child, [...keys, String(i)], nextPick, [...pickKeys, name]);
+        });
+        return;
+      }
+      for (const [k, child] of Object.entries(v)) walk(child, [...keys, k], [...pick, k], [...pickKeys, k]);
       return;
     }
     if (v === undefined || typeof v === 'function' || typeof v === 'symbol' || typeof v === 'bigint') return;
     const path = keys.length ? keys.join('.') : 'value';
     if (seen.has(path)) return; // {"a.b": 1, "a": {"b": 2}}: the first one wins
     seen.add(path);
-    out.push({ path, keys: keys.length ? keys : ['value'], value: v as Scalar });
+    out.push({
+      path,
+      keys: keys.length ? keys : ['value'],
+      value: v as Scalar,
+      pick: pick.length ? pick.join('.') : 'value',
+      pickKeys: pickKeys.length ? pickKeys : ['value'],
+    });
   };
-  walk(doc, []);
+  walk(doc, [], [], []);
   return out;
 }
 
 /** Every scalar leaf of `doc`, by path. */
 export function flatten(doc: unknown): Map<string, Scalar> {
   return new Map(leaves(doc).map((l) => [l.path, l.value]));
+}
+
+const SELECTOR = /\[([^\]=]+)=([^\]]*)\]/g;
+
+/**
+ * The index path a path with selectors points to in `values`: "containers[name=web].cpu"
+ * → "containers.1.cpu" when item 1 is the one named web. Null when no item matches.
+ */
+export function resolvePath(values: Map<string, Scalar>, path: string): string | null {
+  if (!path.includes('[')) return path;
+  let resolved = '';
+  let last = 0;
+  for (const m of path.matchAll(SELECTOR)) {
+    resolved += path.slice(last, m.index);
+    last = m.index! + m[0].length;
+    const [, key, want] = m;
+    const base = resolved ? `${resolved}.` : '';
+    let index: string | null = null;
+    for (const [p, v] of values) {
+      if (v === null || !p.startsWith(base) || !p.endsWith(`.${key}`)) continue;
+      const i = p.slice(base.length, p.length - key.length - 1);
+      if (/^\d+$/.test(i) && String(v) === want) {
+        index = i;
+        break;
+      }
+    }
+    if (index === null) return null;
+    resolved = base + index;
+  }
+  return resolved + path.slice(last);
+}
+
+/** The value at `path` in `values`, following selectors like "containers[name=web].cpu". */
+export function lookup(values: Map<string, Scalar>, path: string): Scalar | undefined {
+  const p = resolvePath(values, path);
+  return p === null ? undefined : values.get(p);
+}
+
+/** The keys a path stands for, for titles: "containers[name=web].cpu" → containers, web, cpu. */
+export function splitPath(path: string): string[] {
+  const out: string[] = [];
+  for (const seg of path.match(/(?:[^.[]|\[[^\]]*\])+/g) ?? []) {
+    const head = seg.replace(/\[.*$/, '');
+    if (head) out.push(head);
+    for (const m of seg.matchAll(SELECTOR)) out.push(m[2]);
+  }
+  return out.length ? out : [path];
 }
 
 export function typeOf(v: Scalar): FieldType | null {
@@ -183,8 +277,8 @@ function wordsTitle(ws: string[]): string {
  * when a deeper one names the thing. Keys that look like hostnames are kept as they are.
  */
 export function describe(pathOrKeys: string | string[]): { title: string; units: string } {
-  const segs = typeof pathOrKeys === 'string' ? pathOrKeys.split('.') : pathOrKeys;
-  const path = segs.join('.');
+  const segs = typeof pathOrKeys === 'string' ? splitPath(pathOrKeys) : pathOrKeys;
+  const path = typeof pathOrKeys === 'string' ? pathOrKeys : segs.join('.');
   const last = segs[segs.length - 1];
   const { units, rest } = unitFromName(last);
   const parts: string[] = [];
@@ -203,8 +297,11 @@ export function describe(pathOrKeys: string | string[]): { title: string; units:
   return { title, units };
 }
 
+/** Every leaf of `doc` as offered in pairing, by its `pick` path. `index` is its plain path. */
 export function describeAll(doc: unknown): FoundField[] {
-  return leaves(doc).map(({ path, keys, value }) => ({ path, value, type: typeOf(value), ...describe(keys) }));
+  return leaves(doc).map(({ path, pick, pickKeys, value }) => ({
+    path: pick, index: path, value, type: typeOf(value), ...describe(pickKeys),
+  }));
 }
 
 // ------------------------------------------------------------------ the Fields setting
@@ -237,36 +334,102 @@ export function formatFields(specs: FieldSpec[]): string {
     .join('\n');
 }
 
-/** Capability sub-id for a path: lowercase letters, digits and underscores. */
-export function slug(path: string): string {
-  const s = path
+const MAX_SUB = 48;
+
+/** Lowercase letters, digits and underscores, from any text. */
+function clean(path: string): string {
+  return path
     .normalize('NFKD')
     .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
-    .slice(0, 48);
-  return s || 'field';
+    .replace(/^_+|_+$/g, '');
+}
+
+/** Capability sub-id for a path as it was before sub-ids were stored: cut at 48 characters. */
+export function slug(path: string): string {
+  return clean(path).slice(0, MAX_SUB) || 'field';
+}
+
+/** A short hash of a path, in base 36 (FNV-1a). */
+function hash(text: string): string {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  return (h >>> 0).toString(36).padStart(7, '0');
+}
+
+/**
+ * A new capability sub-id for `path`, not in `used`. It depends only on the path: a long
+ * one ends in a hash of the whole path instead of being cut where it may match another.
+ */
+export function newSub(path: string, used: Set<string>): string {
+  const full = clean(path) || 'field';
+  const hashed = `${full.slice(0, MAX_SUB - 8).replace(/_+$/, '')}_${hash(path)}`;
+  let sub = full.length <= MAX_SUB && !used.has(full) ? full : hashed;
+  for (let i = 2; used.has(sub); i++) sub = `${hashed}_${i}`;
+  return sub;
+}
+
+/**
+ * The sub-ids of devices from before they were stored, worked out the way they were made:
+ * in the order of the Fields setting, cut at 48 characters, "_2" on a clash.
+ */
+export function legacySubs(specs: FieldSpec[], types: Record<string, FieldType>): Record<string, string> {
+  const used = new Set<string>();
+  const out: Record<string, string> = {};
+  for (const { path } of specs) {
+    if (!types[path]) continue;
+    let sub = slug(path);
+    for (let i = 2; used.has(sub); i++) sub = `${slug(path)}_${i}`;
+    used.add(sub);
+    out[path] = sub;
+  }
+  return out;
+}
+
+/**
+ * Sub-ids for the typed paths in `specs` that `subs` has none for yet. A path keeps its
+ * sub-id for as long as it is on the device, so taking out or moving another path never
+ * moves its capability, and with it its Insights history and Flows.
+ */
+export function assignSubs(
+  specs: FieldSpec[],
+  types: Record<string, FieldType>,
+  subs: Record<string, string>,
+): Record<string, string> | null {
+  const used = new Set(Object.values(subs));
+  let next: Record<string, string> | null = null;
+  for (const { path } of specs) {
+    if (subs[path] || !types[path]) continue;
+    next ??= { ...subs };
+    next[path] = newSub(path, used);
+    used.add(next[path]);
+  }
+  return next;
 }
 
 /**
  * The device's fields from its spec list. `types` remembers each path's type once seen;
  * `values` (the latest document) supplies it for paths not seen before. A path whose type
  * is still unknown (missing or null in every document so far) gets no capability yet.
+ * `subs` holds the capability sub-id of each path; paths without one get a new one.
  */
 export function deviceFields(
   specs: FieldSpec[],
   types: Record<string, FieldType>,
   values: Map<string, Scalar>,
+  subs: Record<string, string> = {},
 ): DeviceField[] {
-  const used = new Set<string>();
+  const used = new Set(Object.values(subs));
   const out: DeviceField[] = [];
   for (const spec of specs) {
-    const type = types[spec.path] ?? typeOf(values.get(spec.path) ?? null);
+    const type = types[spec.path] ?? typeOf(lookup(values, spec.path) ?? null);
     if (!type) continue;
-    let sub = slug(spec.path);
-    for (let i = 2; used.has(sub); i++) sub = `${slug(spec.path)}_${i}`;
-    used.add(sub);
+    let sub = subs[spec.path];
+    if (!sub) {
+      sub = newSub(spec.path, used);
+      used.add(sub);
+    }
     const auto = describe(spec.path);
     out.push({
       path: spec.path,
@@ -289,7 +452,7 @@ export function learnTypes(
   const next = { ...types };
   for (const { path } of specs) {
     if (next[path]) continue;
-    const t = typeOf(values.get(path) ?? null);
+    const t = typeOf(lookup(values, path) ?? null);
     if (t) {
       next[path] = t;
       changed = true;
@@ -300,6 +463,15 @@ export function learnTypes(
 
 // ------------------------------------------------------------------ settings helpers
 
+export type InputErrorCode = 'bad_url' | 'bad_scheme' | 'header_form' | 'header_name';
+
+/** A setting that can't be used. `params` fill in the translated message. */
+export class InputError extends Error {
+  constructor(readonly code: InputErrorCode, message: string, readonly params: Record<string, string> = {}) {
+    super(message);
+  }
+}
+
 /** Parses "Name: value" lines into request headers. */
 export function parseHeaders(text: string): Record<string, string> {
   const out: Record<string, string> = {};
@@ -307,9 +479,9 @@ export function parseHeaders(text: string): Record<string, string> {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
     const i = line.indexOf(':');
-    if (i <= 0) throw new Error(`Header "${line}" needs the form "Name: value"`);
+    if (i <= 0) throw new InputError('header_form', `Header "${line}" needs the form "Name: value"`, { line });
     const name = line.slice(0, i).trim();
-    if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) throw new Error(`"${name}" is not a valid header name`);
+    if (!/^[!#$%&'*+.^_`|~0-9A-Za-z-]+$/.test(name)) throw new InputError('header_name', `"${name}" is not a valid header name`, { name });
     out[name] = line.slice(i + 1).trim();
   }
   return out;
@@ -320,9 +492,9 @@ export function checkUrl(url: string): URL {
   try {
     u = new URL((url ?? '').trim());
   } catch {
-    throw new Error('Enter a full URL, starting with http:// or https://');
+    throw new InputError('bad_url', 'Enter a full URL, starting with http:// or https://');
   }
-  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new Error('Only http:// and https:// URLs work');
+  if (u.protocol !== 'http:' && u.protocol !== 'https:') throw new InputError('bad_scheme', 'Only http:// and https:// URLs work');
   return u;
 }
 

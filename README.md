@@ -22,6 +22,7 @@ This document becomes a device that shows *CPU usage 3.4 %*, *Memory total 3814 
 ## How values are mapped
 
 - Every scalar leaf has a dotted path: `cpu.usage_percent`, `apps.tallykeeper.state`. Array items use their index: `items.0.name`.
+- When every item of a list has a unique `name`, `id`, `key` or similar, pairing offers its values by that instead: `containers[name=web].cpu_percent`. That keeps showing the container named web when the list changes order. Use the index path instead (`containers.0.cpu_percent`) when you want whatever item is first.
 - Numbers become `json_number.<path>` with Insights. Text becomes `json_text.<path>`. Booleans become `json_boolean.<path>`.
 - The name and unit come from the key: `_percent` gives %, `_mb` gives MB, `_bytes_per_s` gives B/s, `_celsius` gives °C, and so on.
 - A value's type is learned the first time it has a value, and a `null` later keeps the type.
@@ -30,7 +31,7 @@ This document becomes a device that shows *CPU usage 3.4 %*, *Memory total 3814 
 
 | Setting | |
 |---|---|
-| URL | http:// or https://. Addresses on your home network work too. |
+| URL | http:// or https://. Addresses on your home network work too. A login in the URL (`http://user:pass@nas.local/api`) is sent as Basic auth. |
 | Request headers | One per line, `Name: value`, e.g. `Authorization: Bearer …` |
 | Fetch every | 5 seconds to 24 hours, 60 by default |
 | Values to show | One path per line, or `path \| Name \| unit` to set the name and unit yourself |

@@ -1,5 +1,7 @@
 /** Fetching the JSON document, with a timeout and a size cap. */
 
+import { InputError } from './fields';
+
 export type FetchErrorCode = 'timeout' | 'network' | 'http' | 'too_large' | 'not_json';
 
 export class FetchError extends Error {
@@ -16,10 +18,22 @@ export async function fetchJson(
   headers: Record<string, string> = {},
   fetchImpl: typeof fetch = fetch,
 ): Promise<unknown> {
+  // fetch() refuses URLs with a login in them ("http://user:pass@nas.local/"): send it as Basic auth.
+  const target = new URL(url);
+  const login: Record<string, string> = {};
+  if (target.username || target.password) {
+    const user = `${decodeURIComponent(target.username)}:${decodeURIComponent(target.password)}`;
+    if (!Object.keys(headers).some((h) => h.toLowerCase() === 'authorization')) {
+      login.Authorization = `Basic ${Buffer.from(user, 'utf8').toString('base64')}`;
+    }
+    target.username = '';
+    target.password = '';
+  }
+
   let res: Response;
   try {
-    res = await fetchImpl(url, {
-      headers: { Accept: 'application/json', 'User-Agent': 'Homey JSON Device', ...headers },
+    res = await fetchImpl(target.toString(), {
+      headers: { Accept: 'application/json', 'User-Agent': 'Homey JSON Device', ...login, ...headers },
       signal: AbortSignal.timeout(TIMEOUT_MS),
       redirect: 'follow',
     });
@@ -65,4 +79,14 @@ async function readCapped(res: Response): Promise<string> {
     chunks.push(value);
   }
   return Buffer.concat(chunks).toString('utf8');
+}
+
+/** A fetch or settings error in the user's language, via Homey's `__`. */
+export function errorText(
+  translate: (key: string, tokens?: Record<string, string>) => string,
+  err: Error,
+): string {
+  if (err instanceof FetchError) return translate(`errors.${err.code}`, { detail: err.detail });
+  if (err instanceof InputError) return translate(`errors.${err.code}`, err.params);
+  return err.message;
 }
