@@ -24,5 +24,17 @@
     "sharp": "^0.35.5",
     "typescript": "^5.9.3",
     "vitest": "^5.1.1"
+  },
+  "overrides": {
+    "homey": {
+      "sharp": "$sharp",
+      "dockerode": {
+        "uuid": "^11.1.1"
+      },
+      "external-editor": {
+        "tmp": "^0.2.7"
+      },
+      "update-notifier": "^7.3.1"
+    }
   }
 }
