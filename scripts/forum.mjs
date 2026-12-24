@@ -1,5 +1,5 @@
 // Pictures for the Homey Community post (artwork/forum/):
-//   how-it-works.png — paste a URL, tick values, get a device; real values from a server status JSON
+//   how-it-works.png — paste a URL, tick values, get a device; example values
 //   banner.png       — the store scene, cut to a wide banner
 //
 //   node scripts/forum.mjs
@@ -47,9 +47,9 @@ function step1() {
   const json = [
     ['{', ''],
     ['  "cpu": { "usage_percent": ', '3.7', ' },'],
-    ['  "memory": { "used_mb": ', '686', ' },'],
+    ['  "memory": { "used_mb": ', '2048', ' },'],
     ['  "system": {', '', ''],
-    ['    "booted": ', '1796929603', ''],
+    ['    "booted": ', '1793516400', ''],
     ['  },', '', ''],
     ['  "apps": { "tallykeeper": {', '', ''],
     ['    "state": ', '"healthy"', ''],
@@ -73,11 +73,11 @@ function step2() {
   const w = CARD.w - 52;
   const rows = [
     ['CPU usage', '3.7 %', true],
-    ['Memory used', '686 MB', true],
-    ['System booted', '2026-12-10 20:06', true],
+    ['Memory used', '2048 MB', true],
+    ['System booted', '2026-11-01 08:00', true],
     ['Tallykeeper state', 'healthy', true],
-    ['Uptime', '601400 s', false],
-    ['System kernel', '7.0.0-48', false],
+    ['Uptime', '86400 s', false],
+    ['System kernel', '1.2.3', false],
   ];
   return rows.map(([name, value, on], n) => {
     const y = CARD.y + 104 + n * 72;
@@ -98,9 +98,9 @@ function step3() {
   const w = CARD.w - 52;
   const tiles = [
     ['3.7 %', 'CPU usage'],
-    ['686 MB', 'Memory used'],
+    ['2048 MB', 'Memory used'],
     ['healthy', 'Tallykeeper state'],
-    ['3', 'Updates waiting'],
+    ['2', 'Updates waiting'],
   ];
   const tw = (w - 32 - 12) / 2;
   const t = tiles.map(([v, l], n) => {
@@ -117,7 +117,7 @@ function step3() {
   const path = pts.map((p, n) => `${n ? 'L' : 'M'}${(cx + (n * cw) / (pts.length - 1)).toFixed(1)} ${(cy - p * 9).toFixed(1)}`).join(' ');
   return `
   <rect x="${x}" y="${CARD.y + 104}" width="${w}" height="290" rx="16" fill="${NAVY}"/>
-  ${text(x + 18, CARD.y + 140, 'sitekeeper-web', { size: 19, weight: 500, fill: '#fff' })}
+  ${text(x + 18, CARD.y + 140, 'Web server', { size: 19, weight: 500, fill: '#fff' })}
   ${t}
   ${text(x, CARD.y + 418, 'Insights', { size: 17, weight: 500, fill: MUTED })}
   <path d="${path} L${cx + cw} ${cy + 4} L${cx} ${cy + 4} Z" fill="#FFB648" opacity="0.18"/>
