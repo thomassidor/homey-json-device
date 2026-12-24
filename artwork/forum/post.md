@@ -2,11 +2,11 @@ Title: [APP][Pro] JSON Device – turn any JSON URL into a Homey device
 
 ---
 
-![JSON Device](https://raw.githubusercontent.com/thomassidor/homey-json-device/8f72018/artwork/forum/banner.png)
+![JSON Device](https://raw.githubusercontent.com/thomassidor/homey-json-device/1f3f017/artwork/forum/banner.png)
 
 JSON Device turns any URL that returns JSON into a Homey device. Paste the URL, tick the values you want, and each one shows up on the device, with history in Insights and a place in your Flows.
 
-![Paste a URL, tick the values, get a device](https://raw.githubusercontent.com/thomassidor/homey-json-device/8f72018/artwork/forum/how-it-works.png)
+![Paste a URL, tick the values, get a device](https://raw.githubusercontent.com/thomassidor/homey-json-device/1f3f017/artwork/forum/how-it-works.png)
 
 **What you get**
 - Names and units worked out from the key names (`used_percent` → %)
