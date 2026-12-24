@@ -97,31 +97,31 @@ describe('JsonDevice', () => {
   });
 
   it('shows Unix timestamps as dates in Homey\'s timezone, with the Unix time as the number token', async () => {
-    body = { system: { booted: 1796929603 }, updates: { last_success: 1797475519 }, uptime: 600707 };
+    body = { system: { booted: 1793516400 }, updates: { last_success: 1793602800 }, uptime: 86400 };
     const { d, triggers } = makeDevice('system.booted\nupdates.last_success\nuptime');
     await d.onInit();
     await d.refresh();
     expect(d.caps).toEqual(['json_text.system_booted', 'json_text.updates_last_success', 'json_number.uptime']);
     expect(d.store.types).toEqual({ 'system.booted': 'date', 'updates.last_success': 'date', uptime: 'number' });
-    expect(d.capValues['json_text.system_booted']).toBe('2026-12-10 20:06');
+    expect(d.capValues['json_text.system_booted']).toBe('2026-11-01 08:00');
     expect(d.capOptions['json_text.system_booted']).toEqual({ title: 'System booted' });
     expect(d.capOptions['json_number.uptime']).toEqual({ title: 'Uptime', units: 's' });
-    body = { system: { booted: 1796929603 }, updates: { last_success: 1797562000 }, uptime: 600707 };
+    body = { system: { booted: 1793516400 }, updates: { last_success: 1793689200 }, uptime: 86400 };
     await d.refresh();
     expect(triggers.field_changed).toEqual([{
-      tokens: { field: 'Updates last success', value: '2026-12-18 03:46', number: 1797562000 },
+      tokens: { field: 'Updates last success', value: '2026-11-03 08:00', number: 1793689200 },
       state: { path: 'updates.last_success' },
     }]);
   });
 
   it('keeps a value stored as a number a number, even if it looks like a timestamp', async () => {
-    body = { system: { booted: 1796929603 } };
+    body = { system: { booted: 1793516400 } };
     const { d } = makeDevice('system.booted');
     d.store = { types: { 'system.booted': 'number' }, subs: { 'system.booted': 'system_booted' } };
     await d.onInit();
     await d.refresh();
     expect(d.caps).toEqual(['json_number.system_booted']);
-    expect(d.capValues['json_number.system_booted']).toBe(1796929603);
+    expect(d.capValues['json_number.system_booted']).toBe(1793516400);
   });
 
   it('warns and triggers once while the URL fails, and clears the warning on recovery', async () => {
@@ -186,11 +186,11 @@ describe('JsonDevice', () => {
   });
 
   it('keeps the capabilities of a device from before sub-ids were stored', async () => {
-    const p1 = 'services.homeassistant.containers.0.memory_usage_percent';
-    const p2 = 'services.homeassistant.containers.0.memory_usage_bytes';
-    body = { services: { homeassistant: { containers: [{ memory_usage_percent: 5, memory_usage_bytes: 9 }] } } };
+    const p1 = 'services.documentstore.containers.0.memory_usage_percent';
+    const p2 = 'services.documentstore.containers.0.memory_usage_bytes';
+    body = { services: { documentstore: { containers: [{ memory_usage_percent: 5, memory_usage_bytes: 9 }] } } };
     const { d } = makeDevice(`${p1}\n${p2}`);
-    const legacy = ['json_number.services_homeassistant_containers_0_memory_usage', 'json_number.services_homeassistant_containers_0_memory_usage_2'];
+    const legacy = ['json_number.services_documentstore_containers_0_memory_usage', 'json_number.services_documentstore_containers_0_memory_usage_2'];
     d.store = { types: { [p1]: 'number', [p2]: 'number' } };
     d.caps = [...legacy];
     await d.onInit();

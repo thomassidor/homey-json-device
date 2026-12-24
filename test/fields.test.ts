@@ -9,22 +9,22 @@ import { errorText, FetchError, fetchJson, MAX_BYTES } from '../lib/fetch-json';
 
 const server = {
   cpu: { usage_percent: 3.4, iowait_percent: 0.1, steal_percent: 0 },
-  memory: { total_mb: 3814, used_mb: 686, free_percent: 82, swap_total_mb: 0, swap_used_mb: 0 },
-  disk: { total_gb: 37, used_percent: 10, inodes_used_percent: 4 },
+  memory: { total_mb: 8192, used_mb: 2048, free_percent: 75, swap_total_mb: 0, swap_used_mb: 0 },
+  disk: { total_gb: 100, used_percent: 25, inodes_used_percent: 5 },
   disk_io: { read_bytes_per_s: 0, write_bytes_per_s: 20480 },
-  network: { interface: 'eth0', rx_bytes_per_s: 1200, tx_bytes_per_s: 900, rx_total_bytes: 535177448, tx_total_bytes: 583072837 },
-  processes: 145,
+  network: { interface: 'eth0', rx_bytes_per_s: 1200, tx_bytes_per_s: 900, rx_total_bytes: 500000000, tx_total_bytes: 600000000 },
+  processes: 100,
   tcp_connections: 3,
-  system: { os: 'Ubuntu 26.04.1 LTS', kernel: '7.0.0-48-generic', booted: 1796929603 },
-  updates: { waiting: 3, security: 3 },
+  system: { os: 'Example Linux 1.0', kernel: '1.2.3-generic', booted: 1793516400 },
+  updates: { waiting: 2, security: 0 },
   apps: { tallykeeper: { state: 'healthy', cpu_percent: 0.5, memory_mb: 120 } },
 };
 
 const visitors = {
   visitors: 0,
-  sites: { 'art.thomassidor.com': 0, 'barleybay.net': 0 },
+  sites: { 'www.example.com': 0, 'example.org': 0 },
   window: 300,
-  at: '2026-12-17T16:46:46.402Z',
+  at: '2026-11-03T07:00:00.000Z',
 };
 
 group('flatten', () => {
@@ -32,14 +32,14 @@ group('flatten', () => {
     const m = flatten(server);
     expect(m.get('cpu.usage_percent')).toBe(3.4);
     expect(m.get('apps.tallykeeper.state')).toBe('healthy');
-    expect(m.get('processes')).toBe(145);
+    expect(m.get('processes')).toBe(100);
     expect(m.size).toBe(28);
   });
 
   it('handles arrays, nulls, keys with dots and scalar documents', () => {
     const m = flatten({ items: [{ name: 'a' }, { name: null }], empty: {}, list: [] });
     expect([...m]).toEqual([['items.0.name', 'a'], ['items.1.name', null]]);
-    expect(flatten(visitors).get('sites.barleybay.net')).toBe(0);
+    expect(flatten(visitors).get('sites.example.org')).toBe(0);
     expect([...flatten(42)]).toEqual([['value', 42]]);
   });
 });
@@ -64,8 +64,8 @@ group('describe', () => {
 
   it('keeps keys that are hostnames whole when it knows them', () => {
     const found = describeAll(visitors);
-    expect(found.find((f) => f.path === 'sites.art.thomassidor.com')?.title).toBe('Sites art.thomassidor.com');
-    expect(describe(['sites', 'barleybay.net'])).toEqual({ title: 'Sites barleybay.net', units: '' });
+    expect(found.find((f) => f.path === 'sites.www.example.com')?.title).toBe('Sites www.example.com');
+    expect(describe(['sites', 'example.org'])).toEqual({ title: 'Sites example.org', units: '' });
     expect(describe(['servers', 'nas.local', 'load_percent'])).toEqual({ title: 'nas.local load', units: '%' });
   });
 
@@ -129,11 +129,11 @@ group('helpers', () => {
   });
 
   it('tells Unix timestamps under time-like names apart from plain numbers', () => {
-    expect(fieldType(1796929603, 'booted')).toBe('date');
-    expect(fieldType(1797475519, 'last_success')).toBe('date');
+    expect(fieldType(1793516400, 'booted')).toBe('date');
+    expect(fieldType(1793602800, 'last_success')).toBe('date');
     expect(fieldType(1797530310, 'unix')).toBe('date');
     expect(fieldType(1797530310123, 'createdAt')).toBe('date');
-    expect(fieldType(600707, 'uptime')).toBe('number'); // a duration, not a moment
+    expect(fieldType(86400, 'uptime')).toBe('number'); // a duration, not a moment
     expect(fieldType(42, 'last_count')).toBe('number'); // not in a timestamp's range
     expect(fieldType(538652381, 'rx_total_bytes')).toBe('number');
     expect(fieldType(1797530310, 'rx_total_bytes')).toBe('number'); // a big number under a name that isn't a time
@@ -153,7 +153,7 @@ group('helpers', () => {
   });
 
   it('makes capability-safe slugs', () => {
-    expect(slug('sites.art.thomassidor.com')).toBe('sites_art_thomassidor_com');
+    expect(slug('sites.www.example.com')).toBe('sites_www_example_com');
     expect(slug('Température/Ø')).toBe('temperature');
     expect(slug('...')).toBe('field');
   });
@@ -188,8 +188,8 @@ group('helpers', () => {
 });
 
 group('capability sub-ids', () => {
-  const long1 = 'services.homeassistant.containers.0.memory_usage_percent';
-  const long2 = 'services.homeassistant.containers.0.memory_usage_bytes';
+  const long1 = 'services.documentstore.containers.0.memory_usage_percent';
+  const long2 = 'services.documentstore.containers.0.memory_usage_bytes';
 
   it('gives long paths that share a start different sub-ids that depend only on the path', () => {
     const a = newSub(long1, new Set());
@@ -213,8 +213,8 @@ group('capability sub-ids', () => {
   it('works out the sub-ids older devices got, so they keep their capabilities', () => {
     const types = { [long1]: 'number', [long2]: 'number', 'a.b': 'number' } as const;
     expect(legacySubs(parseFields(`${long1}\nunknown\n${long2}\na.b`), types)).toEqual({
-      [long1]: 'services_homeassistant_containers_0_memory_usage',
-      [long2]: 'services_homeassistant_containers_0_memory_usage_2',
+      [long1]: 'services_documentstore_containers_0_memory_usage',
+      [long2]: 'services_documentstore_containers_0_memory_usage_2',
       'a.b': 'a_b',
     });
   });
