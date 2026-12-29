@@ -1,33 +1,48 @@
-// Renders the store images from code, so they can be redrawn rather than re-cropped:
+// Makes the store images from a photo (artwork/photos/, which notes its source and licence), so they
+// can be changed in code rather than retouched by hand:
 //
-//   assets/images/{small,large,xlarge}.png        the app: a JSON card feeding a table display, on a desk
-//   drivers/json/assets/images/{...}.png          the device: the same display, on white
+//   assets/images/{small,large,xlarge}.png        the app: JSON on a laptop, its values floating above it
+//   drivers/json/assets/images/{...}.png          the device: the same laptop cut out on white
+//   website/og.jpg, artwork/forum/banner.jpg      the app image laid out wide, 1200×630
 //
-// The display is the driver icon's object (seen from the right, the gauge between JSON's braces, here on its screen) rendered
-// with depth: Homey's guideline 1.4 rejects a flat shape or icon on a plain background, and 1.4.3
-// asks a driver image for a recognizable picture of the device on white. No text, numerals,
-// logos or Homey hardware anywhere: the screen shows values as shapes.
+// Homey's guideline 1.4 wants a lively photo that shows the app's purpose, not an illustration, and
+// 1.4.3 a driver image on white that isn't the app image. So the driver's screen shows the driver
+// icon's gauge and braces with a line chart. No logos or Homey hardware anywhere, and the only text
+// is the JSON and its values: example numbers, the same on the screen and on the cards.
 //
+// The text needs the fonts Roboto and DejaVu Sans Mono on the machine that renders.
 // Writes artwork/renders/*.png at the full master size too, to look at.
 import { mkdirSync } from 'fs';
 import sharp from 'sharp';
 
 export const BRAND = '#3B5BDB';
 
-// ------------------------------------------------------------------ geometry helpers
+// ------------------------------------------------------------------ the photo, 960×640
 
-const lerp = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+const PHOTO = 'artwork/photos/laptop-plant.jpg';
+/** The laptop's screen in the photo: TL, TR, BR, BL. */
+const SCREEN = [[77, 264], [441.5, 265.5], [471, 483], [102, 522]];
+/** The laptop maker's logo on the bezel, painted over. */
+const LOGO = [[290, 507], [324, 505], [325, 522], [291, 525]];
+/** The laptop's outline, clockwise from the lid's top left corner. */
+const LAPTOP = [
+  [73.5, 254], [76, 247.5], [80.5, 246], [260, 247.2], [440, 249], [444.5, 251.5], [446.5, 257.5], [450.7, 285],
+  [480, 485], [480, 512.8], [500, 513.2], [515, 515], [550, 525], [650, 541.6], [688, 552.6], [689.5, 556],
+  [660, 567.5], [625, 573.2], [565, 584], [450, 607], [375, 622], [305, 634], [290, 629.5], [260, 620.5],
+  [192, 599.5], [144, 585.5], [109, 568.5], [105.3, 566.5], [98.4, 495], [85.4, 395],
+];
+
 const pts = (list) => list.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
 
-/** A point on the quad [TL, TR, BR, BL] at (u, v) in 0..1. */
-function onQuad(q, u, v) {
-  return lerp(lerp(q[0], q[1], u), lerp(q[3], q[2], u), v);
+/** The photo with the logo gone, cropped and scaled. */
+async function photo({ x, y, w, h }, W, H) {
+  const clean = await sharp(PHOTO).composite([{
+    input: Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="960" height="640"><defs><filter id="b" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="1.6"/></filter></defs><polygon points="${pts(LOGO)}" fill="#142120" filter="url(#b)"/></svg>`),
+  }]).png().toBuffer();
+  return sharp(clean).extract({ left: x, top: y, width: w, height: h }).resize(W, H, { kernel: 'lanczos3', fit: 'fill' }).png().toBuffer();
 }
 
-/** A smaller quad inside q, inset by fractions of its own size. */
-function inset(q, l, t, r, b) {
-  return [onQuad(q, l, t), onQuad(q, 1 - r, t), onQuad(q, 1 - r, 1 - b), onQuad(q, l, 1 - b)];
-}
+// ------------------------------------------------------------------ geometry helpers
 
 /** (u, v) of point p inside the quad [TL, TR, BR, BL], or null: the inverse of onQuad. */
 function invQuad(q, px, py) {
@@ -100,7 +115,7 @@ function warpRaster(src, sw, sh, q, W, H) {
   return out;
 }
 
-// ------------------------------------------------------------------ the screen, flat
+// ------------------------------------------------------------------ the driver's screen, flat
 
 const SW = 900;
 const SH = 513;
@@ -144,145 +159,117 @@ function screen() {
     <path d="${d}" fill="none" stroke="#FFB547" stroke-width="10" stroke-linejoin="round" stroke-linecap="round"/>
     <circle cx="830" cy="358" r="15" fill="#FFB547"/><circle cx="830" cy="358" r="30" fill="#FFB547" opacity=".22"/>`;
   return `
-  <g id="screen">
     <rect width="${SW}" height="${SH}" fill="url(#g-screen)"/>
     ${tile(40, 36, 300, 270)}${tile(370, 36, 490, 270)}${tile(40, 332, 820, 145)}
     ${json}${bars}${spark}
-    <rect width="${SW}" height="${SH}" fill="url(#g-glare)"/>
-  </g>`;
+    <rect width="${SW}" height="${SH}" fill="url(#g-glare)"/>`;
 }
 
 const DEFS = `
-  <linearGradient id="g-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#121A38"/><stop offset="1" stop-color="#0B1028"/></linearGradient>
+  <linearGradient id="g-screen" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#17204A"/><stop offset="1" stop-color="#0B1028"/></linearGradient>
   <linearGradient id="g-glare" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".10"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></linearGradient>
   <linearGradient id="g-dial" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#3BC9DB"/><stop offset="1" stop-color="#748FFC"/></linearGradient>
   <linearGradient id="g-area" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFB547" stop-opacity=".35"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></linearGradient>
-  <linearGradient id="g-front" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFFFF"/><stop offset="1" stop-color="#E6E9EF"/></linearGradient>
-  <linearGradient id="g-side" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#C9CED8"/><stop offset="1" stop-color="#AEB5C2"/></linearGradient>
-  <linearGradient id="g-neck" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#D5D9E1"/><stop offset=".55" stop-color="#F4F5F8"/><stop offset="1" stop-color="#C3C9D4"/></linearGradient>
-  <linearGradient id="g-foot" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F7F8FA"/><stop offset="1" stop-color="#D3D8E0"/></linearGradient>
-  <filter id="f-soft" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
-  <filter id="f-tight" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="7"/></filter>
-  <filter id="f-glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="40"/></filter>
 `;
 
-/**
- * The table display, seen from the front right, its front face spanning `x`..`x + w`.
- * Two-point perspective: the near (right) edge is taller than the far (left) one.
- */
-function display(x, y, w, quads) {
-  const hR = w * 0.66;            // near edge height: the screen then matches SW:SH
-  const hL = hR * 0.84;           // far edge height
-  const rise = (hR - hL) / 2;
-  const front = [[x, y + rise], [x + w, y], [x + w, y + hR], [x, y + hR - rise]];
-  const depth = w * 0.06;
-  const side = [front[1], [front[1][0] + depth, front[1][1] + depth * 0.32], [front[2][0] + depth, front[2][1] - depth * 0.32], front[2]];
-  const scr = inset(front, 0.045, 0.07, 0.04, 0.07);
-  quads.push(scr);
-  // Stand: a neck from under the middle to a flat oval foot
-  const base = onQuad(front, 0.56, 1);
-  const neckW = w * 0.09;
-  const footY = base[1] + w * 0.2;
-  const footRx = w * 0.27;
-  const footRy = w * 0.05;
-  const neck = [[base[0] - neckW / 2, base[1] - 10], [base[0] + neckW / 2, base[1] - 4], [base[0] + neckW * 0.62, footY - 4], [base[0] - neckW * 0.42, footY - 2]];
-  return `
-    <ellipse cx="${base[0] + w * 0.04}" cy="${footY + footRy * 0.9}" rx="${footRx * 1.35}" ry="${footRy * 1.9}" fill="#1B2240" opacity=".20" filter="url(#f-soft)"/>
-    <ellipse cx="${base[0] + w * 0.02}" cy="${footY + footRy * 0.5}" rx="${footRx * 1.02}" ry="${footRy * 1.1}" fill="#1B2240" opacity=".28" filter="url(#f-tight)"/>
-    <ellipse cx="${base[0] + w * 0.02}" cy="${footY + 6}" rx="${footRx}" ry="${footRy}" fill="#B9C0CC"/>
-    <ellipse cx="${base[0] + w * 0.02}" cy="${footY}" rx="${footRx}" ry="${footRy}" fill="url(#g-foot)"/>
-    <ellipse cx="${base[0] + neckW * 0.1}" cy="${footY - 2}" rx="${neckW * 0.62}" ry="${footRy * 0.32}" fill="#C3C9D4"/>
-    <polygon points="${pts(neck)}" fill="url(#g-neck)"/>
-    <polygon points="${pts(side)}" fill="url(#g-side)" stroke="#AEB5C2" stroke-width="10" stroke-linejoin="round"/>
-    <polygon points="${pts(front)}" fill="url(#g-front)" stroke="url(#g-front)" stroke-width="14" stroke-linejoin="round"/>
-    <polygon points="${pts(scr)}" fill="#0B1028"/>
-  `;
+// ------------------------------------------------------------------ the JSON and its values (app image)
+
+/** Icons are 24×24 line art. The same numbers show on the laptop and on the cards. */
+const VALUES = [
+  { key: 'temperature', value: '21.4', unit: '°C', x: 52, y: 66, w: 288, color: '#F0643C', code: '#FF9A76', icon: '<path d="M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0Z"/><path d="M12 9v8"/>', line: 'M190 268C190 240 190 220 190 194' },
+  { key: 'battery', value: '82', unit: '%', x: 392, y: 48, w: 228, color: '#1FA971', code: '#4FE0A4', icon: '<rect x="2" y="7" width="17" height="10" rx="2.5"/><path d="M22 11v2M6 10.5v3M9.5 10.5v3M13 10.5v3"/>', line: 'M330 268C340 225 420 225 455 172' },
+  { key: 'solar_kw', value: '3.2', unit: 'kW', x: 668, y: 70, w: 266, color: '#F2A100', code: '#FFC94D', icon: '<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M18.7 5.3l-1.4 1.4M6.7 17.3l-1.4 1.4"/>', line: 'M448 270C470 200 570 178 664 152' },
+];
+
+function jsonScreen() {
+  const row = (n, inner) => `<text x="50" y="${134 + n * 94}" xml:space="preserve">${inner}</text>`;
+  const rows = VALUES.map(({ key, value, code }, n) => row(n + 1,
+    `  <tspan fill="#C9D3FF">"${key}"</tspan>: <tspan fill="${code}">${value}</tspan>${n < VALUES.length - 1 ? ',' : ''}`));
+  return `<rect width="960" height="600" fill="url(#g-screen)"/>
+  <g font-family="DejaVu Sans Mono" font-weight="700" font-size="62" fill="#8FA0D8">${row(0, '{')}${rows.join('')}${row(VALUES.length + 1, '}')}</g>`;
 }
 
-// ------------------------------------------------------------------ the JSON card (app image)
+const CARD_SHADOW = '<filter id="f-card" x="-30%" y="-60%" width="160%" height="240%"><feGaussianBlur stdDeviation="16"/></filter>';
 
-/** A sheet of JSON as shapes: braces drawn as paths, keys and values as coloured pills. */
-function jsonCard(x, y, w, h) {
-  const k = w / 520;
-  const pill = (px, py, pw, color) => `<rect x="${x + px * k}" y="${y + py * k}" width="${pw * k}" height="${22 * k}" rx="${11 * k}" fill="${color}"/>`;
-  const KEY = '#7B8BC4'; const NUM = BRAND; const STR = '#2FB380'; const BOOL = '#F59F00';
-  const brace = (bx, flip) => {
-    const s = flip ? -1 : 1;
-    const X = (v) => (x + (bx + s * v) * k).toFixed(1);
-    const Y = (v) => (y + v * k).toFixed(1);
-    return `<path d="M${X(34)} ${Y(50)}C${X(10)} ${Y(50)} ${X(4)} ${Y(62)} ${X(4)} ${Y(84)}L${X(4)} ${Y(150)}C${X(4)} ${Y(168)} ${X(-4)} ${Y(178)} ${X(-22)} ${Y(180)}C${X(-4)} ${Y(182)} ${X(4)} ${Y(192)} ${X(4)} ${Y(210)}L${X(4)} ${Y(276)}C${X(4)} ${Y(298)} ${X(10)} ${Y(310)} ${X(34)} ${Y(310)}" fill="none" stroke="${BRAND}" stroke-width="${12 * k}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  };
-  const rows = [
-    [80, 110, 120, NUM, 70], [80, 110, 150, STR, 150], [80, 140, 120, NUM, 90],
-    [80, 90, 110, BOOL, 64], [80, 120, 140, STR, 120], [80, 100, 125, NUM, 80],
-  ];
-  const lines = rows.map(([ix, kw, vx, color, vw], i) => pill(ix, 68 + i * 40, kw, KEY) + pill(ix + kw + 24, 68 + i * 40, vw, color)).join('');
-  return `
-    <rect x="${x + 14 * k}" y="${y + 30 * k}" width="${w}" height="${h}" rx="${30 * k}" fill="#1B2240" opacity=".22" filter="url(#f-soft)"/>
-    <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${30 * k}" fill="#ffffff"/>
-    ${brace(30, false)}${brace(490, true)}${lines}`;
+function valueCard({ value, unit, x, y, w, color, icon }, scale = 1) {
+  return `<g transform="translate(${x} ${y}) scale(${scale})">
+    <rect y="16" x="10" width="${w - 20}" height="100" rx="26" fill="#141C3C" opacity=".38" filter="url(#f-card)"/>
+    <rect width="${w}" height="106" rx="26" fill="#fff" fill-opacity=".97"/>
+    <rect x="20" y="18" width="70" height="70" rx="20" fill="${color}"/>
+    <g transform="translate(33 31) scale(1.8333)" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">${icon}</g>
+    <text x="108" y="74" font-family="Roboto" font-size="58" font-weight="700" letter-spacing="-1.2" fill="#161D3A">${value}<tspan dx="8" font-size="33" font-weight="500" fill="#5A6488">${unit}</tspan></text>
+  </g>`;
 }
 
 // ------------------------------------------------------------------ scenes
 
-function deviceScene() {
-  const W = 2000; const H = 2000;
-  const quads = [];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <defs>${DEFS}${screen()}</defs>
-  <rect width="${W}" height="${H}" fill="#ffffff"/>
-  ${display(330, 440, 1300, quads)}
-</svg>`;
-  return { svg, quads, W, H };
+/** Renders a flat screen at 3× and warps it onto quad q of a W×H canvas. */
+async function onScreen(art, w, h, q, W, H) {
+  const k = 3;
+  const { data, info } = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w * k}" height="${h * k}" viewBox="0 0 ${w} ${h}"><defs>${DEFS}</defs>${art}</svg>`))
+    .ensureAlpha().raw().toBuffer({ resolveWithObject: true });
+  return { input: warpRaster(data, info.width, info.height, q, W, H), raw: { width: W, height: H, channels: 4 } };
 }
 
-function appScene() {
+async function appScene() {
   const W = 2000; const H = 1400;
-  const deskY = 1010;
-  const quads = [];
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">
-  <defs>${DEFS}${screen()}
-    <linearGradient id="g-wall" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E9EEFC"/><stop offset=".6" stop-color="#D5DEFA"/><stop offset="1" stop-color="#BCCAF6"/></linearGradient>
-    <linearGradient id="g-desk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F3EFE8"/><stop offset="1" stop-color="#E2DCD1"/></linearGradient>
-    <radialGradient id="g-light" cx=".72" cy=".38" r=".55"><stop offset="0" stop-color="#ffffff" stop-opacity=".85"/><stop offset="1" stop-color="#ffffff" stop-opacity="0"/></radialGradient>
-  </defs>
-  <rect width="${W}" height="${H}" fill="url(#g-wall)"/>
-  <rect width="${W}" height="${H}" fill="url(#g-light)"/>
-  <circle cx="1620" cy="300" r="260" fill="${BRAND}" opacity=".10" filter="url(#f-glow)"/>
-  <rect y="${deskY}" width="${W}" height="${H - deskY}" fill="url(#g-desk)"/>
-  <rect y="${deskY}" width="${W}" height="8" fill="#FFFFFF" opacity=".8"/>
-  <rect y="${deskY + 8}" width="${W}" height="60" fill="#C9C1B3" opacity=".25" filter="url(#f-tight)"/>
-  <g transform="rotate(-5 450 660)">${jsonCard(150, 430, 600, 440)}</g>
-  <path d="M790 640C850 600 890 594 930 604" fill="none" stroke="${BRAND}" stroke-width="12" stroke-linecap="round" stroke-dasharray="2 34" opacity=".75"/>
-  <path d="M918 576L954 610L912 634" fill="none" stroke="${BRAND}" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".75"/>
-  ${display(990, 330, 880, quads)}
-</svg>`;
-  return { svg, quads, W, H };
+  const crop = { x: 22, y: 0, w: 914, h: 640 };
+  const at = ([x, y]) => [((x - crop.x) * W) / crop.w, ((y - crop.y) * H) / crop.h];
+  const cards = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 1000 700">
+    <defs>${CARD_SHADOW}</defs>
+    <path d="${VALUES.map((v) => v.line).join('')}" fill="none" stroke="${BRAND}" stroke-width="5" stroke-linecap="round" stroke-dasharray=".1 13"/>
+    ${VALUES.map((v) => valueCard(v)).join('')}
+  </svg>`;
+  return sharp(await photo(crop, W, H)).composite([
+    await onScreen(jsonScreen(), 960, 600, SCREEN.map(at), W, H),
+    { input: Buffer.from(cards) },
+  ]).png().toBuffer();
+}
+
+/** The app scene for link previews and the forum: the photo is too tall for it, so the cards sit elsewhere. */
+async function wideScene() {
+  const W = 2400; const H = 1260;
+  const crop = { x: 0, y: 134, w: 960, h: 504 };
+  const at = ([x, y]) => [((x - crop.x) * W) / crop.w, ((y - crop.y) * H) / crop.h];
+  const spots = [[74, 151], [300, 151], [752, 226]];
+  const cards = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="${crop.x} ${crop.y} ${crop.w} ${crop.h}">
+    <defs>${CARD_SHADOW}</defs>${VALUES.map((v, i) => valueCard({ ...v, x: spots[i][0], y: spots[i][1] }, 0.7)).join('')}
+  </svg>`;
+  return sharp(await photo(crop, W, H)).composite([
+    await onScreen(jsonScreen(), 960, 600, SCREEN.map(at), W, H),
+    { input: Buffer.from(cards) },
+  ]).png().toBuffer();
+}
+
+async function deviceScene() {
+  const W = 2000; const H = 2000;
+  // 700 photo pixels fill the canvas: the laptop, 616×388 of them, sits in the middle
+  const k = W / 700;
+  const at = ([x, y]) => [(x - 32) * k, (y - 90) * k];
+  const svg = (inner) => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}">
+    <defs><filter id="f-edge"><feGaussianBlur stdDeviation="1.8"/></filter><filter id="f-soft" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="34"/></filter><filter id="f-tight" x="-50%" y="-80%" width="200%" height="260%"><feGaussianBlur stdDeviation="9"/></filter></defs>${inner}</svg>`);
+  const cut = await photo({ x: 32, y: 90, w: 700, h: 546 }, W, 546 * k);
+  const foot = [[108, 572], [305, 636], [450, 610], [660, 570], [689, 557], [480, 520]].map(at);
+  const white = { create: { width: W, height: H, channels: 4, background: '#ffffff' } };
+  // sharp applies one composite list in one go, so the screen goes on before the outline is cut
+  const filled = await sharp(white).composite([
+    { input: cut, left: 0, top: 0 },
+    await onScreen(screen(), SW, SH, SCREEN.map(at), W, H),
+  ]).png().toBuffer();
+  const laptop = await sharp(filled).composite([
+    { input: svg(`<polygon points="${pts(LAPTOP.map(at))}" fill="#fff" filter="url(#f-edge)"/>`), blend: 'dest-in' },
+  ]).png().toBuffer();
+  return sharp(white).composite([
+    { input: svg(`<g transform="translate(10 34)"><polygon points="${pts(foot)}" fill="#1B2240" opacity=".30" filter="url(#f-soft)"/></g><g transform="translate(0 8)"><polygon points="${pts(foot)}" fill="#1B2240" opacity=".38" filter="url(#f-tight)"/></g>`) },
+    { input: laptop },
+  ]).png().toBuffer();
 }
 
 // ------------------------------------------------------------------ export
 
-/** The flat screen, rendered once at 3× for the warp to sample from. */
-async function screenRaster() {
-  const k = 3;
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="${SW * k}" height="${SH * k}" viewBox="0 0 ${SW} ${SH}"><defs>${DEFS}${screen()}</defs><use href="#screen"/></svg>`;
-  const { data, info } = await sharp(Buffer.from(svg)).ensureAlpha().raw().toBuffer({ resolveWithObject: true });
-  return { data, w: info.width, h: info.height };
-}
-
-async function renderScene({ svg, quads, W, H }, scr) {
-  const layers = quads.map((q) => ({
-    input: warpRaster(scr.data, scr.w, scr.h, q, W, H),
-    raw: { width: W, height: H, channels: 4 },
-  }));
-  return sharp(await sharp(Buffer.from(svg)).png().composite(layers).toBuffer());
-}
-
 async function exportAll() {
   mkdirSync('artwork/renders', { recursive: true });
-  const scr = await screenRaster();
-  const app = await (await renderScene(appScene(), scr)).png().toBuffer();
-  const dev = await (await renderScene(deviceScene(), scr)).png().toBuffer();
+  const [app, dev, wide] = await Promise.all([appScene(), deviceScene(), wideScene()]);
   await sharp(app).toFile('artwork/renders/app.png');
   await sharp(dev).toFile('artwork/renders/device.png');
   const sizes = [
@@ -294,6 +281,9 @@ async function exportAll() {
       await sharp(img).resize(w, h, { kernel: 'lanczos3' }).flatten({ background: '#ffffff' })
         .png({ compressionLevel: 9 }).toFile(`${dir}/${name}.png`);
     }
+  }
+  for (const file of ['website/og.jpg', 'artwork/forum/banner.jpg']) {
+    await sharp(wide).resize(1200, 630, { kernel: 'lanczos3' }).jpeg({ quality: 86, mozjpeg: true }).toFile(file);
   }
   console.log('images rendered');
 }

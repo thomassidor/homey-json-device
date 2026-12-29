@@ -1,6 +1,6 @@
-// Pictures for the Homey Community post (artwork/forum/):
+// The picture for the Homey Community post (artwork/forum/):
 //   how-it-works.png — paste a URL, tick values, get a device; example values
-//   banner.png       — the store scene, cut to a wide banner
+// The post's banner.jpg comes from scripts/images.mjs.
 //
 //   node scripts/forum.mjs
 import { mkdirSync } from 'fs';
@@ -141,7 +141,4 @@ const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" 
 </svg>`;
 
 await sharp(Buffer.from(svg)).png({ compressionLevel: 9 }).toFile(`${OUT}/how-it-works.png`);
-// The store scene (1000×700) as a 2:1 banner, trimming sky and desk.
-await sharp('assets/images/xlarge.png').extract({ left: 0, top: 100, width: 1000, height: 500 })
-  .png({ compressionLevel: 9 }).toFile(`${OUT}/banner.png`);
-console.log(`${OUT}/how-it-works.png, ${OUT}/banner.png`);
+console.log(`${OUT}/how-it-works.png`);

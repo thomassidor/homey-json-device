@@ -1,6 +1,6 @@
 # JSON Device for Homey
 
-![A JSON document feeding a display of values](assets/images/xlarge.png)
+![A laptop showing JSON, with its values floating above it: 21.4 °C, 82 % and 3.2 kW](assets/images/xlarge.png)
 
 Turn any URL that answers with JSON into a Homey device.
 
@@ -75,15 +75,15 @@ Athom reviews the App Store assets against its [guidelines](https://apps.develop
 | Asset | Rule |
 |---|---|
 | `assets/icon.svg`, `drivers/json/assets/icon.svg` | Line art on a transparent, full 960 canvas: no fills, gradients or background. Homey draws an icon as a white mask on `brandColor`, as small as 24 px. The driver icon is a gauge between JSON's braces (values read from JSON), not the app icon, and the device picture shows the same gauge on its screen. |
-| `assets/images/*` | Colour to every edge, not a flat icon on a plain background, no text, no Homey logo or hardware. |
+| `assets/images/*` | A lively photo that shows what the app does, not a drawing. Only text that belongs to the scene (the JSON and its values), no brand logos, no Homey logo or hardware. The photo's licence has to allow it. |
 | `drivers/json/assets/images/*` | A recognisable picture of the device on white, not the app image. |
 | `README.txt`, `README.da.txt` | Plain text, one or two paragraphs, no URLs, no Markdown, no list of features or Flow cards. A translated description needs a translated readme. |
 | `description` | A one-line tagline, without the app name. |
 
-The images are drawn in code: the display is rendered in true perspective, its screen warped pixel by pixel. To redraw them, change the scenes and re-render:
+Both images are made in code from one photo in `artwork/photos/`, whose readme notes the source and licence: the script fills the laptop's screen, adds the values, and cuts the laptop out on white for the driver. To change them, edit the scenes and re-render (it needs the fonts Roboto and DejaVu Sans Mono):
 
 ```sh
-npm run images         # scripts/images.mjs → assets/images, drivers/json/assets/images, artwork/renders
+npm run images         # scripts/images.mjs → assets/images, drivers/json/assets/images, website/og.jpg, artwork/forum/banner.jpg, artwork/renders
 npm run icons          # scripts/render-icons.mjs → artwork/renders/icons.png: both icons as Homey draws them, 24 px to 144 px
 ```
 
@@ -94,7 +94,7 @@ Look at the 24 px row before you ship an icon redraw, then check the real thing:
 `website/` is the page at https://jsondevice.thomassidor.com: plain HTML and CSS with no build step and nothing inline except a JSON-LD block. Its only script is the privacy-friendly analytics of [tallykeeper](https://github.com/thomassidor/tallykeeper) (`/_tk/script.js`, served from the site's own origin), and it's hosted with [sitekeeper](https://github.com/thomassidor/sitekeeper), whose site config holds its CSP: `'self'` only. `test/website.test.ts` checks that the page loads nothing from elsewhere and keeps the tracker. `website/` is in `.homeyignore`, so it doesn't ship with the app.
 
 ```sh
-npm run website:images                                         # scripts/website.mjs → website/hero.webp, website/og.png, from the store image
+npm run website:images                                         # scripts/website.mjs → website/hero.webp, from the store image
 hostctl deploy jsondevice.thomassidor.com --dir website        # deploy it as it is
 ```
 
