@@ -8,7 +8,7 @@
     "da": "Tydeligere beskrivelse af appen."
   },
   "1.1.0": {
-    "en": "Numbers can be converted with a scale and an offset: add them after the unit in \"Values to show\", such as path | Name | unit | 0.1 | -273.1.",
-    "da": "Tal kan regnes om med en faktor og et tillæg: skriv dem efter enheden i \"Viste værdier\", fx sti | Navn | enhed | 0.1 | -273.1."
+    "en": "Numbers can be converted with a scale and an offset: add them after the unit in \"Values to show\", such as path | Name | unit | 0.1 | -273.1. New pictures for the app and the device.",
+    "da": "Tal kan regnes om med en faktor og et tillæg: skriv dem efter enheden i \"Viste værdier\", fx sti | Navn | enhed | 0.1 | -273.1. Nye billeder af appen og enheden."
   }
 }
