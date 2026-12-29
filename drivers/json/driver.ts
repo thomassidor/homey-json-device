@@ -3,7 +3,7 @@ import Homey from 'homey';
 import { errorText, fetchJson } from '../../lib/fetch-json';
 import {
   assignSubs, checkUrl, coerce, describe, describeAll, deviceFields, FieldSpec, flatten, formatFields, learnTypes, parseFields,
-  parseHeaders, preview, Scalar,
+  parseHeaders, preview, Scalar, scaled,
 } from '../../lib/fields';
 import type { JsonDevice, JsonSettings } from './device';
 
@@ -51,12 +51,20 @@ class JsonDriver extends Homey.Driver {
       }
       values = flatten(doc);
       let found = describeAll(doc);
+      /** The lines the device has now: their scale and offset show in the listed values. */
+      const lines = new Map<string, FieldSpec>();
       if (device) {
         // A value the device already shows by list position stays listed that way, so it stays ticked
         // and keeps its capability; picking it by name instead would start a new one.
         const current = new Set(parseFields(String(device.getSetting('fields') ?? '')).map((f) => f.path));
         found = found.map((f) => (current.has(f.index) && !current.has(f.path) ? { ...f, path: f.index } : f));
+        for (const spec of parseFields(String(device.getSetting('fields') ?? ''))) lines.set(spec.path, spec);
       }
+      const shown = (f: { path: string; type: string | null; value: Scalar }): Scalar => {
+        if (f.type === 'date') return coerce(f.value, 'date', this.timeZone());
+        const line = lines.get(f.path);
+        return line && typeof f.value === 'number' ? scaled(f.value, line.scale, line.offset) : f.value;
+      };
       titles = new Map(found.map((f) => [f.path, f.title]));
       if (!found.length) throw new Error(this.homey.__('pair.no_fields'));
       return {
@@ -64,7 +72,7 @@ class JsonDriver extends Homey.Driver {
         total: found.length,
         fields: found.slice(0, MAX_LISTED).map((f) => ({
           path: f.path, title: f.title, units: f.units, type: f.type,
-          value: preview(f.type === 'date' ? coerce(f.value, 'date', this.timeZone()) : f.value, 40),
+          value: preview(shown(f), 40),
         })),
       };
     });

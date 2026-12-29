@@ -134,6 +134,21 @@ describe('repair', () => {
     expect(device.reconfigure).toHaveBeenCalled();
   });
 
+  it('keeps scale and offset, and lists the value as the device shows it', async () => {
+    body = { packData: [{ maxTemp: 2890 }], raw: 2581 };
+    const { driver } = makeDriver();
+    const { session, handlers } = makeSession();
+    const line = 'packData.0.maxTemp | Pack temp | °C | 0.1 | -273.1';
+    const device = fakeDevice(line);
+    await driver.onRepair(session, device);
+    const { specs } = await handlers.init();
+    expect(specs).toEqual([{ path: 'packData.0.maxTemp', title: 'Pack temp', units: '°C', scale: 0.1, offset: -273.1 }]);
+    const { fields } = await handlers.probe({ url: 'http://x.local', headers: '' });
+    expect(fields.map((f: any) => [f.path, f.value])).toEqual([['packData.0.maxTemp', '15.9'], ['raw', '2581']]);
+    await handlers.finish({ url: 'http://x.local', headers: '', interval: 30, fields: [...specs, { path: 'raw' }] });
+    expect(device.settings.fields).toBe(`${line}\nraw`);
+  });
+
   it('lists a value the device already shows by list position by that position', async () => {
     body = doc;
     const { driver } = makeDriver();

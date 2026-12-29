@@ -341,8 +341,8 @@
                 "da": "Viste værdier"
               },
               "hint": {
-                "en": "One path per line, e.g. cpu.usage_percent. To set the name and unit yourself: path | Name | unit. Easier: choose \"Repair\" on the device to tick values from a list.",
-                "da": "Én sti pr. linje, fx cpu.usage_percent. Navn og enhed sætter du selv sådan: sti | Navn | enhed. Nemmere: vælg \"Reparér\" på enheden for at sætte flueben i en liste."
+                "en": "One path per line, e.g. cpu.usage_percent. To set the name and unit yourself: path | Name | unit. To convert a number, add a scale and an offset (shown = raw × scale + offset): path | Name | unit | 0.1 | -273.1. Easier: choose \"Repair\" on the device to tick values from a list.",
+                "da": "Én sti pr. linje, fx cpu.usage_percent. Navn og enhed sætter du selv sådan: sti | Navn | enhed. Et tal regner du om med en faktor og et tillæg (vist = rå × faktor + tillæg): sti | Navn | enhed | 0.1 | -273.1. Nemmere: vælg \"Reparér\" på enheden for at sætte flueben i en liste."
               },
               "value": ""
             }

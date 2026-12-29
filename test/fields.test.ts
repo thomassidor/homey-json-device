@@ -3,7 +3,7 @@ import { join } from 'path';
 import { describe as group, expect, it } from 'vitest';
 import {
   assignSubs, coerce, describe, describeAll, deviceFields, epochSeconds, fieldType, flatten, formatDate, formatFields, idKey, InputError, learnTypes,
-  legacySubs, lookup, newSub, parseFields, parseHeaders, resolvePath, slug, splitPath, checkUrl,
+  legacySubs, lookup, newSub, parseFields, parseHeaders, resolvePath, scaled, fieldValue, slug, splitPath, checkUrl,
 } from '../lib/fields';
 import { errorText, FetchError, fetchJson, MAX_BYTES } from '../lib/fetch-json';
 
@@ -84,6 +84,64 @@ group('the Fields setting', () => {
       { path: 'x', units: '' },
     ]);
     expect(parseFields(formatFields(specs))).toEqual(specs);
+  });
+
+  it('parses an optional scale and offset after the unit', () => {
+    const specs = parseFields([
+      'packData.0.maxTemp | Pack temp | °C | 0.1 | -273.1',
+      'properties.BatVolt | Battery | V | 0.01',
+      'a | A | W | | 5',
+      'b | | | 0,5 | -1,5',
+      'c | C | V | abc | ',
+      'd | D | V',
+    ].join('\n'));
+    expect(specs).toEqual([
+      { path: 'packData.0.maxTemp', title: 'Pack temp', units: '°C', scale: 0.1, offset: -273.1 },
+      { path: 'properties.BatVolt', title: 'Battery', units: 'V', scale: 0.01 },
+      { path: 'a', title: 'A', units: 'W', offset: 5 },
+      { path: 'b', units: '', scale: 0.5, offset: -1.5 },
+      { path: 'c', title: 'C', units: 'V' },
+      { path: 'd', title: 'D', units: 'V' },
+    ]);
+    expect(formatFields(specs)).toBe([
+      'packData.0.maxTemp | Pack temp | °C | 0.1 | -273.1',
+      'properties.BatVolt | Battery | V | 0.01',
+      'a | A | W | 1 | 5',
+      'b |  |  | 0.5 | -1.5',
+      'c | C | V',
+      'd | D | V',
+    ].join('\n'));
+    expect(parseFields(formatFields(specs))).toEqual(specs.map((s) => (s.path === 'a' ? { ...s, scale: 1 } : s)));
+  });
+});
+
+group('scale and offset', () => {
+  it('gives raw × scale + offset without floating-point artefacts', () => {
+    expect(scaled(2890, 0.1, -273.1)).toBe(15.9);
+    expect(scaled(2581, 0.01)).toBe(25.81);
+    expect(scaled(2731, 0.1, -273.1)).toBe(0);
+    expect(scaled(3, 0.1)).toBe(0.3);
+    expect(scaled(0.1, 3)).toBe(0.3);
+    expect(scaled(1.1, 1.1)).toBe(1.21);
+    expect(scaled(68, 5 / 9, -32 * 5 / 9)).toBe(20);
+    expect(scaled(5, 1e-7)).toBe(0.0000005);
+    expect(scaled(12, 1000)).toBe(12000);
+    expect(scaled(7, 0, 2)).toBe(2);
+  });
+
+  it('leaves a value alone when neither is set', () => {
+    expect(scaled(0.1 + 0.2)).toBe(0.1 + 0.2);
+    expect(scaled(42, 1, 0)).toBe(42);
+  });
+
+  it('applies to numbers only', () => {
+    const values = new Map<string, any>([['t', 2890], ['v', '2581'], ['name', '12'], ['on', true]]);
+    const types = { t: 'number', v: 'number', name: 'text', on: 'boolean' } as const;
+    const fields = deviceFields(parseFields('t | T | °C | 0.1 | -273.1\nv | V | V | 0.01\nname | N | | 2 | 1\non | On | | 2 | 1\nplain'), types, values);
+    expect(fields.map((f) => [f.scale, f.offset])).toEqual([[0.1, -273.1], [0.01, 0], [1, 0], [1, 0]]);
+    expect(fields.map((f) => fieldValue(values.get(f.path), f))).toEqual([15.9, 25.81, '12', true]);
+    expect(fieldValue(null, fields[0])).toBeNull();
+    expect(fieldValue('n/a', fields[0])).toBeNull();
   });
 });
 

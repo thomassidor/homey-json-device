@@ -35,7 +35,18 @@ This document becomes a device that shows *CPU usage 3.4 %*, *Memory total 3814 
 | URL | http:// or https://. Addresses on your home network work too. A login in the URL (`http://user:pass@nas.local/api`) is sent as Basic auth. |
 | Request headers | One per line, `Name: value`, e.g. `Authorization: Bearer …` |
 | Fetch every | 5 seconds to 24 hours, 60 by default |
-| Values to show | One path per line, or `path \| Name \| unit` to set the name and unit yourself |
+| Values to show | One path per line, or `path \| Name \| unit` to set the name and unit yourself. Add `\| scale \| offset` to convert a number, see below |
+
+### Scale and offset
+
+Some sources send raw integers: a temperature in 0.1 K, a voltage in 0.01 V. Two optional columns after the unit convert them, as *shown = raw × scale + offset*:
+
+```
+packData.0.maxTemp | Pack temp | °C | 0.1 | -273.1
+properties.BatVolt | Battery | V | 0.01
+```
+
+A raw 2890 shows as 15.9 °C, and a raw 2581 as 25.81 V. Leave out the offset when you only need a scale; an empty scale is 1 and an empty offset is 0. The result is rounded to the decimals of the numbers involved, so it shows 15.9 and not 15.899999999. The converted number is the one in Insights and in Flow cards. Scale and offset apply to numbers only; text, booleans and dates are left alone. Lines without them work as before.
 
 **Repair** on the device opens the pairing screen again with the current settings. It is the easy way to change the URL or tick other values.
 
