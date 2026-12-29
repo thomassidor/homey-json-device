@@ -1,7 +1,7 @@
 import Homey from 'homey';
 import { errorText, fetchJson } from '../../lib/fetch-json';
 import {
-  assignSubs, CAPABILITY_PREFIX, coerce, DeviceField, deviceFields, epochSeconds, FieldType, flatten, learnTypes, legacySubs,
+  assignSubs, CAPABILITY_PREFIX, coerce, DeviceField, deviceFields, epochSeconds, fieldValue, FieldType, flatten, learnTypes, legacySubs,
   lookup, parseFields, parseHeaders, checkUrl, preview, Scalar,
 } from '../../lib/fields';
 
@@ -122,7 +122,7 @@ export class JsonDevice extends Homey.Device {
     const timeZone = this.timeZone();
     for (const f of this.fields) {
       const raw = lookup(this.values, f.path);
-      const value = coerce(raw, f.type, timeZone);
+      const value = fieldValue(raw, f, timeZone);
       if (this.getCapabilityValue(f.capability) !== value) {
         await this.setCapabilityValue(f.capability, value).catch((e) => this.error(f.capability, e.message));
       }
@@ -226,7 +226,8 @@ export class JsonDevice extends Homey.Device {
   valueOf(path: string): Scalar {
     const f = this.fields.find((x) => x.path === path);
     if (f && this.hasCapability(f.capability)) return this.getCapabilityValue(f.capability) as Scalar;
-    return lookup(this.values, path) ?? null;
+    const raw = lookup(this.values, path) ?? null;
+    return f ? fieldValue(raw, f, this.timeZone()) : raw;
   }
 
   describeValue(path: string): string {

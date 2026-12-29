@@ -8,11 +8,16 @@
 export type FieldType = 'number' | 'text' | 'boolean' | 'date';
 export type Scalar = string | number | boolean | null;
 
-/** A line of the device's "Fields" setting: a path, with an optional title and unit. */
+/**
+ * A line of the device's "Fields" setting: a path, with an optional title and unit, and
+ * for numbers an optional scale and offset: shown = raw × scale + offset.
+ */
 export interface FieldSpec {
   path: string;
   title?: string;
   units?: string;
+  scale?: number;
+  offset?: number;
 }
 
 /** A leaf found in a document, as offered in pairing. */
@@ -32,6 +37,9 @@ export interface DeviceField {
   capability: string;
   title: string;
   units: string;
+  /** For numbers: shown = raw × scale + offset. 1 and 0 when not set. */
+  scale: number;
+  offset: number;
 }
 
 export const CAPABILITY_PREFIX: Record<FieldType, string> = {
@@ -255,6 +263,36 @@ export function coerce(v: Scalar | undefined, type: FieldType, timeZone?: string
   }
 }
 
+/** How many decimals a number is written with: 0.01 → 2, 2890 → 0, 1e-7 → 7. */
+function decimals(n: number): number {
+  const m = /^-?\d+(?:\.(\d+))?(?:e([+-]\d+))?$/.exec(String(n));
+  return m ? Math.max(0, (m[1]?.length ?? 0) - Number(m[2] ?? 0)) : 0;
+}
+
+const MAX_DECIMALS = 12;
+
+/**
+ * raw × scale + offset, rounded to the decimals the three numbers can give, so that
+ * 2890 × 0.1 − 273.1 is 15.9 and not 15.899999999999977.
+ */
+export function scaled(raw: number, scale = 1, offset = 0): number {
+  if (scale === 1 && offset === 0) return raw;
+  const result = raw * scale + offset;
+  if (!Number.isFinite(result)) return result;
+  const places = Math.min(MAX_DECIMALS, Math.max(decimals(raw) + decimals(scale), decimals(offset)));
+  return Number(result.toFixed(places)) + 0; // + 0: no -0
+}
+
+/** The value a device field shows for the JSON value `raw`: coerced to its type, a number scaled. */
+export function fieldValue(
+  raw: Scalar | undefined,
+  field: Pick<DeviceField, 'type' | 'scale' | 'offset'>,
+  timeZone?: string,
+): Scalar {
+  const value = coerce(raw, field.type, timeZone);
+  return field.type === 'number' && typeof value === 'number' ? scaled(value, field.scale, field.offset) : value;
+}
+
 // ------------------------------------------------------------------ units & titles
 
 /** Name suffixes (as `_`-separated words) and the unit they mean, longest first. */
@@ -362,19 +400,33 @@ export function describeAll(doc: unknown): FoundField[] {
 
 // ------------------------------------------------------------------ the Fields setting
 
-/** Parses the "Fields" setting: one path per line, optionally "path | Title | unit". */
+/** A scale or offset as typed: "0.1", "-273,15". Undefined when empty or not a number. */
+function parseNumber(text: string | undefined): number | undefined {
+  const t = (text ?? '').replace(',', '.');
+  const n = Number(t);
+  return t !== '' && Number.isFinite(n) ? n : undefined;
+}
+
+/**
+ * Parses the "Fields" setting: one path per line, optionally "path | Title | unit", and
+ * for a number that needs converting "path | Title | unit | scale | offset".
+ */
 export function parseFields(text: string): FieldSpec[] {
   const seen = new Set<string>();
   const out: FieldSpec[] = [];
   for (const raw of (text ?? '').split(/\r?\n/)) {
     const line = raw.trim();
     if (!line || line.startsWith('#')) continue;
-    const [path, title, units] = line.split('|').map((s) => s.trim());
+    const [path, title, units, scale, offset] = line.split('|').map((s) => s.trim());
     if (!path || seen.has(path)) continue;
     seen.add(path);
     const spec: FieldSpec = { path };
     if (title) spec.title = title;
     if (units !== undefined) spec.units = units;
+    const factor = parseNumber(scale);
+    const shift = parseNumber(offset);
+    if (factor !== undefined) spec.scale = factor;
+    if (shift !== undefined) spec.offset = shift;
     out.push(spec);
   }
   return out;
@@ -383,6 +435,9 @@ export function parseFields(text: string): FieldSpec[] {
 export function formatFields(specs: FieldSpec[]): string {
   return specs
     .map((s) => {
+      const head = `${s.path} | ${s.title ?? ''} | ${s.units ?? ''}`;
+      if (s.offset !== undefined) return `${head} | ${s.scale ?? 1} | ${s.offset}`;
+      if (s.scale !== undefined) return `${head} | ${s.scale}`;
       if (s.units !== undefined) return `${s.path} | ${s.title ?? ''} | ${s.units}`;
       if (s.title) return `${s.path} | ${s.title}`;
       return s.path;
@@ -493,6 +548,8 @@ export function deviceFields(
       capability: `${CAPABILITY_PREFIX[type]}.${sub}`,
       title: spec.title || auto.title,
       units: type === 'number' ? (spec.units ?? auto.units) : '',
+      scale: type === 'number' ? (spec.scale ?? 1) : 1,
+      offset: type === 'number' ? (spec.offset ?? 0) : 0,
     });
   }
   return out;

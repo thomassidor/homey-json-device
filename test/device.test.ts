@@ -114,6 +114,31 @@ describe('JsonDevice', () => {
     }]);
   });
 
+  it('scales and offsets numbers, on the device, in Flow tokens and in conditions', async () => {
+    body = { packData: [{ maxTemp: 2890 }], properties: { BatVolt: 2581, name: 'pack' }, plain: 7 };
+    const { d, triggers } = makeDevice(
+      'packData.0.maxTemp | Pack temp | °C | 0.1 | -273.1\nproperties.BatVolt | Battery | V | 0.01\nproperties.name | Name | | 2 | 1\nplain',
+    );
+    await d.onInit();
+    await d.refresh();
+    expect(d.capValues).toEqual({
+      'json_number.packdata_0_maxtemp': 15.9,
+      'json_number.properties_batvolt': 25.81,
+      'json_text.properties_name': 'pack',
+      'json_number.plain': 7,
+    });
+    expect(d.capOptions['json_number.packdata_0_maxtemp']).toEqual({ title: 'Pack temp', units: '°C' });
+    expect(d.valueOf('packData.0.maxTemp')).toBe(15.9);
+    expect(d.describeValue('properties.BatVolt')).toBe('25.81 V');
+    await d.refresh();
+    expect(triggers.field_changed).toEqual([]); // the same raw value is no change
+    body = { packData: [{ maxTemp: 2903 }], properties: { BatVolt: 2581, name: 'pack' }, plain: 7 };
+    await d.refresh();
+    expect(triggers.field_changed).toEqual([
+      { tokens: { field: 'Pack temp', value: '17.2', number: 17.2 }, state: { path: 'packData.0.maxTemp' } },
+    ]);
+  });
+
   it('keeps a value stored as a number a number, even if it looks like a timestamp', async () => {
     body = { system: { booted: 1793516400 } };
     const { d } = makeDevice('system.booted');
